@@ -1,0 +1,17 @@
+{
+  "name": "선물 급등 레이더",
+  "short_name": "급등 레이더",
+  "description": "바이낸스 선물(USDT 무기한) 시총 구간별(기본 100~200억, 100억 미만~1,000억) 초입(과열 제외) 급등 후보 레이더 — 차트·거래량 / 종합 분석 + 카드별 24h·3일·7일 등락률 + 상장폐지 위험도 참고 지표(공식 상폐 예고 아님) + 30초 자동 갱신 토글(기본 ON) + BTC 스팟 실시간 + 카드 원형 유통·미유통 게이지(탭하면 락업·언락 일정 시트) + 모달 상단 바이낸스·바이비트 선물 거래 버튼 + 카드 탭 시 코인 상세 탭 기본",
+  "lang": "ko",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#070b14",
+  "theme_color": "#0b1220",
+  "icons": [
+    { "src": "./icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "./icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "./icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

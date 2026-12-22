@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+<defs><radialGradient id="g" cx="50%" cy="10%" r="80%"><stop offset="0" stop-color="#204e9c"/><stop offset="0.6" stop-color="#0a1120"/></radialGradient></defs>
+<rect width="512" height="512" rx="112" fill="url(#g)"/>
+<g stroke-width="12" stroke-linecap="round">
+<line x1="120" y1="300" x2="120" y2="420" stroke="#34d399"/><rect x="100" y="340" width="40" height="60" rx="10" fill="#34d399"/>
+<line x1="196" y1="250" x2="196" y2="386" stroke="#38bdf8"/><rect x="176" y="290" width="40" height="70" rx="10" fill="#38bdf8"/>
+<line x1="272" y1="272" x2="272" y2="398" stroke="#34d399"/><rect x="252" y="310" width="40" height="66" rx="10" fill="#34d399"/>
+<line x1="348" y1="170" x2="348" y2="330" stroke="#60e8a0"/><rect x="328" y="214" width="40" height="86" rx="10" fill="#60e8a0"/>
+<line x1="420" y1="86" x2="420" y2="240" stroke="#7def78"/><rect x="400" y="130" width="40" height="90" rx="10" fill="#7def78"/>
+<line x1="240" y1="340" x2="452" y2="70" stroke="#ffd24a" stroke-width="20"/>
+<line x1="452" y1="70" x2="356" y2="86" stroke="#ffd24a" stroke-width="20"/>
+<line x1="452" y1="70" x2="436" y2="166" stroke="#ffd24a" stroke-width="20"/>
+</g>
+</svg>

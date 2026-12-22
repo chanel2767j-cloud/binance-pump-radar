@@ -1,0 +1,2935 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0b1220">
+<meta name="description" content="바이낸스 선물(USDT 무기한) 시총 구간별(기본 100~200억, 100억 미만~1,000억) 초입(과열 제외) 급등 후보 레이더 — 차트·거래량 분석, 종합 분석, 카드별 24h·3일·7일 등락률, BTC 스팟 실시간, 도넛 탭 락업·언락 일정 시트, 모달 상단 바이낸스·바이비트 선물 거래 버튼">
+<title>선물 급등 레이더</title>
+<link rel="manifest" href="./manifest.json">
+<link rel="icon" href="./icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="./apple-touch-icon.png">
+<style>
+:root{
+  --bg:#070b14; --bg2:#0c1322; --card:#111a2b; --card2:#15203a; --line:#22304a; --line2:#2c3d5e;
+  --txt:#eef3ff; --dim:#9fb0cc; --dim2:#7b8dab;
+  --up:#34e08a; --down:#ff6474; --gold:#ffd24a; --cyan:#59b8ff; --pur:#b48cff; --orange:#ffa63d;
+  --r:16px;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+[hidden]{display:none !important}
+html,body{margin:0;padding:0;background:var(--bg);color:var(--txt);
+  font-family:-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Malgun Gothic","Noto Sans KR",Roboto,sans-serif;
+  font-size:15px;line-height:1.35}
+body{background:radial-gradient(1200px 500px at 50% -200px,#13223f 0,#070b14 60%) no-repeat,var(--bg);min-height:100vh}
+button{font-family:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer}
+#app{max-width:520px;margin:0 auto;padding:6px 12px calc(28px + env(safe-area-inset-bottom))}
+
+/* ── 헤더 ── */
+#top{display:flex;align-items:center;gap:10px;padding:2px 2px 4px}
+.brand{display:flex;align-items:center;gap:10px;min-width:0}
+.logo{width:42px;height:42px;border-radius:12px;background:linear-gradient(135deg,#123a5c,#0b1a33);border:1px solid #2b4a75;
+  display:flex;align-items:center;justify-content:center;font-size:22px;flex:0 0 auto}
+h1{font-size:19px;margin:0;letter-spacing:-.2px;font-weight:800;white-space:nowrap}
+.sub{font-size:12.5px;color:var(--dim);margin-top:1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+/* v6: 헤더의 큰 새로고침 버튼 제거 — 헤더는 로고·제목·부제만. 수동 전체 새로고침은 맨 아래 '데이터 출처·한계' 패널 안의 작은 버튼만 */
+.srcTools{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:8px}
+#btnRefresh{flex:0 0 auto;font-size:12.5px;font-weight:700;padding:6px 10px;border-radius:9px;background:#13233d;border:1px solid #2a426b;color:#a9d4ff;min-height:34px}
+#btnRefresh:active{transform:scale(.97)}
+#btnRefresh.busy{opacity:.6}
+.srcRefreshNote{font-size:11.5px;color:#7b8dab;line-height:1.35}
+
+/* ── 상태줄 ── */
+.statusbar{display:flex;flex-wrap:wrap;gap:4px 10px;font-size:13px;color:var(--dim);padding:2px 2px 4px}
+.statusbar b{color:#cddcf5;font-weight:600}
+#fxInfo.warn{color:var(--orange)}
+
+/* ── v4: BTC 실시간 바 · v8: 30초 자동 갱신 토글 스위치 · v11: 토글 복구(기본 ON) ── */
+.btcbar{display:flex;align-items:center;gap:7px;padding:5px 11px;margin:0 0 6px;border-radius:12px;
+  background:linear-gradient(90deg,#121e34,#0d1626);border:1px solid #263a60;min-height:36px;
+  font-size:13.5px;font-variant-numeric:tabular-nums;overflow:hidden}
+.btcdot{width:8px;height:8px;border-radius:50%;background:#6b7c99;flex:0 0 auto;box-shadow:0 0 0 3px rgba(107,124,153,.18)}
+.btcdot.live{background:#34e08a;box-shadow:0 0 0 3px rgba(52,224,138,.22)}
+.btcdot.warn{background:#ffb24a;box-shadow:0 0 0 3px rgba(255,178,74,.2)}
+.btcdot.off{background:#6b7c99}
+.btcSym{font-weight:900;color:#f3c663;font-size:12.5px;letter-spacing:.2px;flex:0 0 auto}
+.btcPx{font-weight:900;color:#fff;font-size:15px;letter-spacing:-.2px;flex:0 0 auto}
+.btcArr{font-size:10px;flex:0 0 auto;line-height:1;width:10px;text-align:center}
+.btcArr.up{color:#34e08a} .btcArr.down{color:#ff6474}
+@keyframes btcFlashUp{0%{color:#5ff0a8;text-shadow:0 0 12px rgba(52,224,138,.7)}100%{color:#fff;text-shadow:none}}
+@keyframes btcFlashDown{0%{color:#ff9aa5;text-shadow:0 0 12px rgba(255,100,116,.65)}100%{color:#fff;text-shadow:none}}
+.btcPx.flashUp{animation:btcFlashUp .45s ease-out}
+.btcPx.flashDown{animation:btcFlashDown .45s ease-out}
+.btcChg{font-weight:800;font-size:12.5px;padding:1px 6px;border-radius:6px;flex:0 0 auto;white-space:nowrap}
+.btcChg.up{color:#5ff0a8;background:#0e2a1d} .btcChg.down{color:#ff9aa5;background:#2c1217}
+.btcSrc{margin-left:auto;font-size:11px;color:#8fa3c2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+.autobar{display:flex;align-items:center;gap:8px;margin:0 0 6px;flex-wrap:wrap}
+.autosw{display:inline-flex;align-items:center;gap:7px;padding:4px 12px 4px 5px;border-radius:999px;background:#0f1b2e;
+  border:1px solid #2a3f63;min-height:36px;flex:0 0 auto}
+.autosw:active{transform:scale(.98)}
+.autosw .swtrack{position:relative;width:36px;height:21px;border-radius:999px;background:#33445f;transition:background .18s;flex:0 0 auto}
+.autosw .swtrack i{position:absolute;top:2.5px;left:2.5px;width:16px;height:16px;border-radius:50%;background:#9fb0cc;transition:transform .18s,background .18s}
+.autosw.on .swtrack{background:#167a56}
+.autosw.on .swtrack i{transform:translateX(15px);background:#5ff0a8}
+.autosw .swmain{font-size:13.5px;font-weight:800;color:#dbe7fb;white-space:nowrap;font-variant-numeric:tabular-nums}
+.autosw:not(.on) .swmain{color:#9fb0cc}
+.autosw b{color:#5ff0a8;font-weight:900}
+.autosw:not(.on) b{color:#9fb0cc}
+.autolast{margin-left:auto;font-size:12px;color:#8fa3c2;white-space:nowrap;font-variant-numeric:tabular-nums}
+
+/* ── 탭·칩 ── */
+.tabs{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:2px 0 6px}
+.tabs.period{grid-template-columns:repeat(3,1fr)}
+.tab{font-size:16px;font-weight:800;padding:11px 6px;border-radius:13px;background:var(--card);border:1px solid var(--line);
+  color:var(--dim);min-height:48px;text-align:center}
+.tab.active{background:linear-gradient(135deg,#16c47b22,#2f9bff22);border-color:#3d86ff;color:#fff;box-shadow:inset 0 0 0 1px #3d86ff55}
+.tab:active{transform:scale(.98)}
+/* ── v6: 시총 구간 칩 (3×2 그리드) ── */
+.thrgrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin:0 0 6px}
+.tchip{font-size:13.5px;font-weight:800;padding:8px 3px;border-radius:11px;background:var(--card);border:1px solid var(--line);color:var(--dim);min-height:42px;text-align:center;white-space:nowrap;min-width:0;letter-spacing:-.2px;font-variant-numeric:tabular-nums}
+.tchip.active{background:#13315c;border-color:#3d86ff;color:#fff;box-shadow:inset 0 0 0 1px #3d86ff55}
+.tchip:active{transform:scale(.98)}
+
+/* ── v2: 초입 필터 칩·안내 ── */
+.filters{display:flex;gap:7px;margin:0 0 4px}
+.fchip{flex:1 1 0;min-width:0;font-size:14.5px;font-weight:800;padding:8px 4px 7px;border-radius:12px;background:var(--card);border:1px solid var(--line);
+  color:var(--dim);text-align:center;line-height:1.15;min-height:46px}
+.fchip small{display:block;font-size:11px;font-weight:600;color:var(--dim2);margin-top:2px}
+.fchip.active{background:#13315c;border-color:#3d86ff;color:#fff;box-shadow:inset 0 0 0 1px #3d86ff55}
+.fchip.active small{color:#bcd7ff}
+.fchip:active{transform:scale(.98)}
+.fnote{font-size:12px;color:var(--dim);margin:0 2px 6px;line-height:1.4}
+.fnote b{color:#dbe7fb}
+.fnote .exc{color:#ffb27a;font-weight:800}
+.term{font-size:12px;color:var(--dim2);margin:0 2px 6px;line-height:1.4}
+.term b{color:#aebfd9}
+/* ── v2: 과열 배지 ── */
+.obline{display:flex;flex-wrap:wrap;gap:5px;margin-top:6px}
+.ob{font-size:12px;font-weight:800;padding:2px 7px;border-radius:7px;background:#3a1d12;border:1px solid #8a4a2a;color:#ffb27a}
+/* ── v2: 락업(미유통) 게이지 · v3: 도넛 · v4: 100px 원 안에 유통/미유통 % 한 번만 ── */
+.lockrow{margin-top:9px;display:flex;align-items:center;gap:12px;min-width:0}
+.donutWrap{position:relative;display:block;flex:0 0 auto;width:100px;height:100px}
+.donut{display:block;width:100px;height:100px}
+.donut circle{fill:none;stroke-width:10}
+.donut .dTrack{stroke:#22324f}
+.donut .dCirc{stroke:#22d3ee}
+.donut .dUnc{stroke:#f59e0b}
+.donutWrap.unknown .dTrack{stroke:#5b6f94;stroke-width:7;stroke-dasharray:5 4}
+.donutTxt{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;line-height:1.1;pointer-events:none;text-align:center}
+.donutTxt .dRow{display:block;white-space:nowrap;font-size:11.5px;font-weight:900;letter-spacing:-.25px;font-variant-numeric:tabular-nums}
+.donutTxt .dRow.circ{color:#22d3ee}
+.donutTxt .dRow.unc{color:#f59e0b}
+.donutTxt .dRow.long{font-size:10.5px;letter-spacing:-.4px}
+.donutWrap.unknown .donutTxt b{font-size:22px;font-weight:900;color:#b7c6df;letter-spacing:0;line-height:1}
+.donutWrap.unknown .donutTxt span{font-size:10.5px;font-weight:800;color:#93a6c4;margin-top:0}
+.lockInfo{flex:1 1 auto;min-width:0}
+.lockAmt{font-size:17px;font-weight:900;color:#ffd27a;line-height:1.25;letter-spacing:-.2px;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.lockAmt.zero{color:#dbe7fb}
+.doneChip{display:inline-block;margin-left:6px;padding:1px 7px;border-radius:7px;background:#0d2e33;border:1px solid #1b7f8c;color:#7deeff;font-size:11.5px;font-weight:800;vertical-align:1px}
+.lockMeta{margin-top:4px;font-size:12px;color:#9fb0cc;line-height:1.35;overflow-wrap:anywhere}
+.locknone{font-size:14.5px;font-weight:800;color:#c6d6ef;margin-top:0;line-height:1.35}
+.locknone small{display:block;color:#93a6c4;font-size:12px;font-weight:600;margin-top:3px}
+.lockbar{height:7px;border-radius:99px;background:#1c2a44;overflow:hidden}
+.lockbar i{display:block;height:100%;border-radius:99px;background:linear-gradient(90deg,#2f9bff,#59b8ff)}
+.locktxt{display:flex;justify-content:space-between;gap:8px;font-size:12.5px;color:#c6d6ef;margin-top:4px;font-variant-numeric:tabular-nums}
+.locktxt b{color:#fff}
+.locktxt .amt{color:#ffd27a;font-weight:800;white-space:nowrap}
+.lockbig .lockbar{height:11px;margin:2px 0 3px}
+.lockbig .locktxt{font-size:13px}
+
+/* ── 스캔 진행 ── */
+.scan{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:11px 13px;margin:2px 0 8px}
+.scanline{display:flex;justify-content:space-between;gap:10px;font-size:14px;font-weight:700}
+#stepPct{color:var(--cyan);font-variant-numeric:tabular-nums}
+.bar{height:9px;border-radius:99px;background:#1a2740;margin-top:8px;overflow:hidden}
+.bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,#16c47b,#2f9bff);border-radius:99px;transition:width .25s}
+#scanDetail{font-size:12.5px;color:var(--dim);margin-top:6px;min-height:16px}
+.scan.err{border-color:#7a2d39}
+.scan.err #stepText{color:#ff9aa5}
+.scan.done .bar{display:none}
+.scan.done{padding:6px 13px}
+.scan.done #scanDetail{margin-top:2px}
+
+/* ── 배지 ── */
+.badges{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 6px}
+.bdg{font-size:12px;font-weight:700;padding:3px 8px;border-radius:8px;border:1px solid var(--line2);color:#bcd0ee;background:#101a2c}
+.bdg.live{border-color:#1e7a52;color:#5ff0a8;background:#0d2419}
+.bdg.snap{border-color:#7a5b1e;color:#ffd27a;background:#241b0c}
+.bdg.warn{border-color:#7a3b2d;color:#ffa48f;background:#2a130d}
+
+/* ── 고지 ── */
+.note{font-size:12.5px;color:var(--dim2);margin:2px 2px 6px;line-height:1.4}
+.note b{color:#c9d7ef}
+
+/* ── 카드 ── */
+main#list{display:flex;flex-direction:column;gap:10px}
+.card{background:linear-gradient(180deg,#131e33,#101829);border:1px solid var(--line);border-radius:var(--r);padding:12px 13px 11px;
+  box-shadow:0 4px 16px rgba(0,0,0,.28)}
+.card.top1{border-color:#9a7a22;box-shadow:0 6px 22px rgba(255,200,60,.13);background:linear-gradient(180deg,#1d1f2a,#111827)}
+.card:active{transform:scale(.995)}
+.chead{display:flex;align-items:flex-start;gap:10px}
+.rank{width:36px;height:36px;flex:0 0 auto;border-radius:11px;display:flex;align-items:center;justify-content:center;
+  font-size:19px;font-weight:900;background:#1b2942;color:#c6d6ef}
+.rank.r1{background:linear-gradient(135deg,#ffe07a,#ffa62a);color:#2a1c00}
+.rank.r2{background:linear-gradient(135deg,#e3ebf7,#96a6bf);color:#111c2c}
+.rank.r3{background:linear-gradient(135deg,#e8a468,#b5672a);color:#200f00}
+.ident{min-width:0;flex:1 1 auto}
+.symline{display:flex;align-items:baseline;gap:7px;flex-wrap:wrap}
+.sym{font-size:20px;font-weight:900;letter-spacing:.2px}
+.nm{font-size:13px;color:var(--dim);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:150px}
+.pxline{display:flex;gap:6px;flex-wrap:wrap;font-size:14px;margin-top:3px;font-variant-numeric:tabular-nums;align-items:center}
+.px{font-weight:700}
+.chg{font-weight:800;padding:1px 7px;border-radius:7px;font-size:13.5px}
+.chg.up{color:#0b2a1a;background:#2fd583}
+.chg.down{color:#2b0a10;background:#ff7a88}
+.mc{color:#c6d6ef;font-size:13.5px}
+.topMetrics{display:flex;align-items:center;gap:7px;flex:0 0 auto;margin-left:auto}
+.probBox{text-align:right;flex:0 0 auto}
+.prob{font-size:25px;font-weight:900;line-height:1;color:var(--up);letter-spacing:-.8px;font-variant-numeric:tabular-nums;white-space:nowrap}
+.prob small{font-size:15px;font-weight:800;margin-left:1px}
+.probLbl{font-size:11px;color:var(--dim);margin-top:3px;white-space:nowrap}
+/* ── v10: 상폐 위험도 미니 필 (펌프 확률 바로 옆) ── */
+.riskBox{flex:0 0 auto;display:flex;flex-direction:column;align-items:center;justify-content:center;min-width:58px;padding:4px 6px 3px;border-radius:10px;border:1px solid;background:#0f1b2e;line-height:1.05;text-align:center}
+.riskBox .rkT{font-size:10px;font-weight:800;white-space:nowrap;letter-spacing:-.2px;opacity:.95}
+.riskBox .rkV{font-size:18px;font-weight:900;font-variant-numeric:tabular-nums;letter-spacing:-.5px;white-space:nowrap;margin-top:1px}
+.riskBox .rkS{font-size:10.5px;font-weight:800;white-space:nowrap;margin-top:1px;opacity:.95}
+.riskBox.low{border-color:#1e6a4a;background:#0d2620;color:#34d399}
+.riskBox.mid{border-color:#7a5b1e;background:#29210f;color:#fbbf24}
+.riskBox.high{border-color:#7a2d39;background:#2a1118;color:#f87171}
+.riskBox.offi{box-shadow:0 0 0 1px #f87171 inset}
+/* ── v10: 상세 모달 상장폐지 위험도 블록 ── */
+.riskHead{display:flex;align-items:center;gap:10px}
+.riskBig{font-size:34px;font-weight:900;line-height:1;font-variant-numeric:tabular-nums;letter-spacing:-1px}
+.riskBig small{font-size:18px;font-weight:800;margin-left:1px}
+.riskHeadR{min-width:0;flex:1 1 auto}
+.riskBadge{display:inline-block;font-size:12.5px;font-weight:900;padding:3px 9px;border-radius:999px;border:1px solid;white-space:nowrap}
+.riskBadge.low{color:#34d399;background:#0d2620;border-color:#1e6a4a}
+.riskBadge.mid{color:#fbbf24;background:#29210f;border-color:#7a5b1e}
+.riskBadge.high{color:#f87171;background:#2a1118;border-color:#7a2d39}
+.riskSub{font-size:11.5px;color:#8fa3c2;margin-top:4px;line-height:1.35}
+.rklist{display:flex;flex-direction:column;gap:8px;margin-top:10px}
+.rkrow{background:#111c30;border:1px solid #22304a;border-radius:10px;padding:7px 9px 8px}
+.rkrow.offi{border-color:#7a2d39;background:#221018}
+.rkhead{display:flex;align-items:baseline;gap:8px;font-size:12.5px;line-height:1.3}
+.rkl{flex:0 0 auto;font-weight:800;color:#dbe7fb;white-space:nowrap}
+.rkl small{font-size:10.5px;font-weight:700;color:#7b8dab;margin-left:3px}
+.rkv{flex:1 1 auto;min-width:0;text-align:right;color:#bcd0ee;font-weight:700;font-size:12px;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.rktrack{height:8px;border-radius:99px;background:#1a2740;overflow:hidden;margin-top:5px}
+.rktrack i{display:block;height:100%;border-radius:99px}
+.riskDisc{color:#c9d8f0;line-height:1.5}
+.offList{display:flex;flex-direction:column;gap:6px}
+.offItem{border-top:1px solid #2a3a58;padding-top:6px}
+.offItem:first-child{border-top:0;padding-top:0}
+.offLink{display:block;color:#ffc2ca;font-weight:800;text-decoration:none;font-size:13px;line-height:1.4;overflow-wrap:anywhere}
+.offLink:active{opacity:.75}
+.offMeta{font-size:11.5px;color:#9fb0cc;margin-top:2px;font-variant-numeric:tabular-nums}
+.offNote{font-size:11.5px;color:#8fa3c2;margin-top:5px;line-height:1.4}
+.chartWrap{position:relative;margin:8px 0 2px;height:58px}
+canvas.spark{width:100%;height:58px;display:block;border-radius:9px;background:#0b1322}
+.chartTag{position:absolute;right:6px;top:4px;font-size:11.5px;color:#8da1c0;background:#0b1322cc;padding:1px 6px;border-radius:6px}
+/* ── v6: 24h · 3일 · 7일 등락률 3칩 스트립 ── */
+.chgstrip{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin-top:8px}
+.p3{display:flex;align-items:baseline;justify-content:center;gap:4px;padding:5px 4px;border-radius:9px;background:#0f1b2e;border:1px solid #22304a;white-space:nowrap;min-width:0;font-variant-numeric:tabular-nums}
+.p3 em{font-style:normal;font-size:11.5px;font-weight:700;color:#8fa3c2;flex:0 0 auto}
+.p3 b{font-size:13.5px;font-weight:900;letter-spacing:-.2px}
+.p3.up{background:#0c2620;border-color:#1c5a46}
+.p3.up b{color:#34d399}
+.p3.up em{color:#2dd4bf}
+.p3.down{background:#2a1118;border-color:#6a2c3a}
+.p3.down b{color:#fb7185}
+.p3.down em{color:#fda4af}
+.p3.flat b{color:#c6d6ef}
+.p3.na{background:#111a2b;border-color:#22304a}
+.p3.na b{color:#7b8dab}
+.rcs{display:flex;flex-wrap:wrap;gap:5px;margin-top:7px}
+.rc{font-size:13px;padding:3px 8px;border-radius:8px;background:#16243c;border:1px solid #263a5c;color:#cfe0ff}
+.rc.hl{background:#112a22;border-color:#1e6a4a;color:#7cf0b5}
+
+/* 점수 분해 바 */
+.bars{margin-top:8px;display:flex;flex-direction:column;gap:4px}
+.brow{display:flex;align-items:center;gap:7px;font-size:12.5px}
+.bl{flex:0 0 90px;color:var(--dim);white-space:nowrap}
+.btrack{flex:1 1 auto;height:8px;border-radius:99px;background:#1a2740;overflow:hidden}
+.btrack i{display:block;height:100%;border-radius:99px}
+.btrack i.g{background:linear-gradient(90deg,#16c47b,#34e08a)}
+.btrack i.y{background:linear-gradient(90deg,#d9a521,#ffd24a)}
+.btrack i.d{background:#4a5c7c}
+.bv{flex:0 0 26px;text-align:right;font-weight:800;font-variant-numeric:tabular-nums;color:#dbe7fb}
+.bw{flex:0 0 40px;text-align:right;color:var(--dim2);font-size:11px}
+
+/* ── 빈 상태·오류 ── */
+.empty{background:var(--card);border:1px dashed var(--line2);border-radius:var(--r);padding:22px 16px;text-align:center;color:var(--dim);font-size:14.5px}
+
+/* ── 출처 ── */
+details.src{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:10px 13px;margin-top:12px;font-size:13px}
+details.src summary{font-weight:800;font-size:14.5px;cursor:pointer}
+details.src ul{margin:8px 0 2px;padding-left:18px;color:#c1d1ea}
+details.src li{margin:5px 0;line-height:1.45;overflow-wrap:anywhere;word-break:break-word}
+details.src b{color:#fff}
+.foot{text-align:center;color:var(--dim2);font-size:12px;margin-top:12px}
+
+/* ── v5: 도넛 탭 → 락업·언락 일정 시트 ── */
+.donutBtn{position:relative;display:block;width:100px;height:100px;flex:0 0 auto;border-radius:50%;cursor:pointer;padding:0;background:none;border:0;
+  -webkit-tap-highlight-color:transparent;min-width:44px;min-height:44px}
+.donutBtn .donut{pointer-events:none}
+.donutBtn:active{transform:scale(.96)}
+.donutBtn:focus-visible{outline:2px solid #3d86ff;outline-offset:2px}
+.donutCue{position:absolute;left:50%;bottom:8px;transform:translateX(-50%);display:inline-flex;align-items:center;gap:2px;
+  font-size:10px;font-weight:800;letter-spacing:-.2px;line-height:1;padding:3px 7px;border-radius:999px;
+  background:#0f2946;border:1px solid #2f68a8;color:#a9d8ff;white-space:nowrap;pointer-events:none;
+  box-shadow:0 1px 4px rgba(0,0,0,.35)}
+.unlockCue{display:inline-block;margin-left:6px;font-size:11.5px;font-weight:800;line-height:1.25;padding:1px 7px;border-radius:999px;
+  background:#102743;border:1px solid #2c5f9c;color:#9fd2ff;vertical-align:1px;cursor:pointer;white-space:nowrap}
+.unlockCue:active{transform:scale(.96)}
+
+/* ── v5: 상세/락업·언락 일정 탭 ── */
+.mTabs{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:8px 0 2px}
+.mtab{font-size:14px;font-weight:800;padding:9px 6px;border-radius:11px;background:#111d31;border:1px solid #24385a;color:#9fb0cc;min-height:42px;text-align:center}
+.mtab.active{background:#14315b;border-color:#3d86ff;color:#fff;box-shadow:inset 0 0 0 1px #3d86ff55}
+.mtab:active{transform:scale(.98)}
+.uTop{display:grid;grid-template-columns:1fr 1fr;gap:7px}
+.uStat{background:#121d31;border:1px solid #1e2c46;border-radius:11px;padding:8px 10px;min-width:0}
+.uStat .k{font-size:11.5px;color:#8fa3c2}
+.uStat .v{font-size:15.5px;font-weight:900;margin-top:2px;color:#fff;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.uStat .s{font-size:11.5px;color:#9fb0cc;margin-top:1px;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.uBarWrap{margin-top:9px}
+.uBar{display:flex;height:14px;border-radius:99px;overflow:hidden;background:#1a2740;border:1px solid #22304a}
+.uBar i{display:block;height:100%}
+.uBar .uSegCirc{background:linear-gradient(90deg,#0ea5c4,#22d3ee)}
+.uBar .uSegUp{background:linear-gradient(90deg,#d97706,#f59e0b)}
+.uBar .uSegLong{background:#3b4c6b}
+.uLegend{display:flex;flex-wrap:wrap;gap:4px 10px;margin-top:6px;font-size:11.5px;color:#c6d6ef;font-variant-numeric:tabular-nums}
+.uLegend i{display:inline-block;width:8px;height:8px;border-radius:2px;margin-right:4px}
+.uLegend .lc i{background:#22d3ee}.uLegend .lu i{background:#f59e0b}.uLegend .ll i{background:#3b4c6b}
+.uEvList{display:flex;flex-direction:column;gap:9px;margin-top:4px}
+.uEv{background:#111c30;border:1px solid #243a5e;border-radius:12px;padding:10px 11px}
+.uEv.next{border-color:#b7791f;box-shadow:0 0 0 1px rgba(245,158,11,.18)}
+.uEvHead{display:flex;align-items:center;gap:7px;flex-wrap:wrap}
+.uDate{font-size:14px;font-weight:900;color:#eef3ff;font-variant-numeric:tabular-nums}
+.uDday{font-size:11.5px;font-weight:900;padding:2px 7px;border-radius:999px;background:#3a1d12;border:1px solid #8a4a2a;color:#ffbe85;white-space:nowrap}
+.uEv.next .uDday{background:#3b2a10;border-color:#c2851f;color:#ffd27a}
+.uQty{font-size:18px;font-weight:900;color:#ffd27a;margin-top:6px;line-height:1.25;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.uQty small{font-size:12px;font-weight:800;color:#c6d6ef;margin-left:5px}
+.uSub{font-size:12.5px;color:#c6d6ef;margin-top:3px;line-height:1.45;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.uSub b{color:#fff}
+.uAlloc{display:flex;flex-wrap:wrap;gap:4px;margin-top:7px}
+.uAl{font-size:11.5px;font-weight:700;padding:3px 7px;border-radius:8px;background:#16243c;border:1px solid #263a5c;color:#cfe0ff;line-height:1.3;overflow-wrap:anywhere}
+.uAl b{color:#ffd27a}
+.uAl .cat{color:#8fd6ff;font-weight:800}
+.uPost{margin-top:8px;padding:8px 9px;border-radius:10px;background:#0d2233;border:1px solid #1c4a66}
+.uPost .h{font-size:11.5px;font-weight:800;color:#7fd8ff}
+.uPost .row{display:flex;align-items:baseline;gap:6px;flex-wrap:wrap;margin-top:3px;font-size:13.5px;font-weight:700;color:#cfe0ff;font-variant-numeric:tabular-nums}
+.uPost .row b{font-size:17px;font-weight:900;color:#5ff0a8}
+.uPost .row b.up{color:#ffd27a}
+.uPost .sub{font-size:12px;color:#9fb0cc;margin-top:2px;font-variant-numeric:tabular-nums}
+.uPost .sub b{color:#fff}
+.uEmpty{background:#111c30;border:1px dashed #3a5480;border-radius:12px;padding:14px 12px;font-size:14px;font-weight:700;color:#dbe7fb;line-height:1.5}
+.uEmpty small{display:block;color:#93a6c4;font-size:12px;font-weight:600;margin-top:4px;line-height:1.45}
+.uEmpty b{color:#ffd27a}
+.uNote{font-size:11.5px;color:#7b8dab;margin-top:7px;line-height:1.45;overflow-wrap:anywhere}
+
+/* ── v7: 모달 최상단 거래소 바로가기 버튼 (2열) ── */
+.tradebar{margin:8px 0 2px}
+.tradeGrid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.tradeBtn{display:flex;flex-direction:column;justify-content:center;gap:1px;min-height:54px;padding:8px 10px 7px 12px;
+  border-radius:13px;text-decoration:none;min-width:0;box-shadow:0 2px 8px rgba(0,0,0,.28);transition:transform .08s}
+.tradeBtn:active{transform:scale(.97)}
+.tradeBtn:focus-visible{outline:2px solid #3d86ff;outline-offset:2px}
+.tradeBtn.bn{background:linear-gradient(180deg,#f8d033,#f0b90b);border:1.5px solid #f8d857;color:#161209}
+.tradeBtn.bb{background:linear-gradient(180deg,#1b2438,#121a2b);border:1.5px solid #f7a600;color:#ffb52e}
+.tradeBtn.bb.off{background:#121a2b;border:1.5px dashed #5a6b88;color:#b8c7e0}
+.tbTop{display:flex;align-items:center;gap:4px;min-width:0}
+.tbName{font-size:14.5px;font-weight:900;letter-spacing:-.3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tradeBtn.bn .tbName{color:#161209}
+.tradeBtn.bb .tbName{color:#ffb52e}
+.tradeBtn.bb.off .tbName{color:#c9d6ec;font-size:13.5px;letter-spacing:-.4px}
+.tbArrow{margin-left:auto;font-size:17px;font-weight:900;line-height:1;flex:0 0 auto;opacity:.9}
+.tbBadge{font-size:10px;font-weight:900;line-height:1;padding:3px 5px;border-radius:999px;white-space:nowrap;flex:0 0 auto;
+  background:#2a3448;border:1px solid #4a5a78;color:#c6d4ea}
+.tradeBtn.bb.off .tbBadge{background:#232c3e;border-color:#42516c;color:#aebbd2}
+.tbSub{font-size:10.5px;font-weight:700;letter-spacing:-.1px;line-height:1.2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+  font-variant-numeric:tabular-nums}
+.tradeBtn.bn .tbSub{color:#4a3600}
+.tradeBtn.bb .tbSub{color:#e7c078}
+.tradeBtn.bb.off .tbSub{color:#8ea1c0}
+
+/* ── 상세 모달 ── */
+.modal{position:fixed;inset:0;background:rgba(2,6,14,.72);z-index:50;display:flex;align-items:flex-end;justify-content:center}
+.modal[hidden]{display:none}
+.sheet{width:100%;max-width:520px;max-height:90vh;overflow:auto;background:#0e1728;border:1px solid var(--line2);border-bottom:0;
+  border-radius:20px 20px 0 0;padding:14px 14px calc(20px + env(safe-area-inset-bottom));box-shadow:0 -10px 40px rgba(0,0,0,.5)}
+.sheetHead{display:flex;align-items:flex-start;gap:10px;position:sticky;top:-14px;background:#0e1728;padding:8px 0 8px;z-index:2;border-bottom:1px solid var(--line)}
+.sheetHead .rank{width:40px;height:40px;font-size:21px}
+.mTitle{min-width:0;flex:1 1 auto}
+.mSym{font-size:22px;font-weight:900}
+.mName{font-size:13.5px;color:var(--dim)}
+#mClose{flex:0 0 auto;width:40px;height:40px;border-radius:12px;background:#1a2740;border:1px solid var(--line2);font-size:18px;font-weight:800}
+.mProbRow{display:flex;align-items:center;gap:10px;margin:10px 0 4px}
+.mProb{font-size:34px;font-weight:900;color:var(--up);line-height:1;font-variant-numeric:tabular-nums}
+.mProbLbl{font-size:12.5px;color:var(--dim);line-height:1.3}
+.mChart{width:100%;height:96px;display:block;border-radius:10px;background:#0b1322;margin:8px 0 4px}
+.sec{margin-top:12px}
+.sec h3{font-size:14.5px;margin:0 0 6px;color:#dbe7fb;font-weight:800}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:7px}
+.kv{background:#121d31;border:1px solid #1e2c46;border-radius:11px;padding:7px 9px;min-width:0}
+.kv .k{font-size:12.5px;color:var(--dim2)}
+.kv .v{font-size:15px;font-weight:800;margin-top:1px;word-break:break-word;font-variant-numeric:tabular-nums}
+.good{color:var(--up)} .bad{color:var(--down)} .mid{color:var(--gold)}
+.linkrow{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
+.alink{display:inline-flex;align-items:center;gap:5px;font-size:13.5px;font-weight:800;padding:10px 12px;border-radius:11px;
+  background:#14233c;border:1px solid #2a426b;color:#a9d4ff;text-decoration:none;min-height:42px}
+.alink:active{transform:scale(.97)}
+.mBtn{width:100%;margin-top:8px;font-size:14.5px;font-weight:800;padding:12px;border-radius:12px;background:#132b4a;border:1px solid #2f5b94;color:#cfe6ff;min-height:44px}
+.mBtn:active{transform:scale(.98)}
+.cgBox{margin-top:8px;background:#121d31;border:1px solid #1e2c46;border-radius:11px;padding:9px 11px;font-size:13.5px;color:#c9d8f0;overflow-wrap:anywhere;word-break:break-word}
+.cgBox b{color:#fff}
+.prov{font-size:12.5px;color:var(--dim2);margin-top:10px;line-height:1.45;overflow-wrap:anywhere}
+.rlist{margin:0;padding-left:18px;color:#d3e2f8;font-size:13.5px}
+.rlist li{margin:3px 0}
+</style>
+</head>
+<body>
+<div id="app">
+  <header id="top">
+    <div class="brand">
+      <div class="logo">📈</div>
+      <div style="min-width:0">
+        <h1>선물 급등 레이더</h1>
+        <div class="sub">USDT 무기한 · 시총 <span id="thrLabel">100~200억</span></div>
+      </div>
+    </div>
+  </header>
+
+  <div id="btcBar" class="btcbar" aria-label="BTCUSDT 실시간 가격" title="BTC/USDT · 바이낸스 스팟 실시간">
+    <span id="btcDot" class="btcdot off"></span>
+    <span class="btcSym">BTC/USDT</span>
+    <span id="btcPx" class="btcPx">$—</span>
+    <span id="btcArr" class="btcArr"></span>
+    <span id="btcChg" class="btcChg">—</span>
+    <span id="btcSrc" class="btcSrc">연결 중…</span>
+  </div>
+
+  <div id="statusBar" class="statusbar">
+    <span id="lastUpd">마지막 갱신: —</span>
+    <span id="countInfo">—</span>
+    <span id="fxInfo">환율 —</span>
+  </div>
+
+  <div id="autoBar" class="autobar" aria-label="자동 갱신 상태">
+    <button id="autoBtn" class="autosw on" role="switch" aria-checked="true" aria-label="30초 자동 갱신 켜기/끄기">
+      <span class="swtrack"><i></i></span>
+      <span class="swmain"><span id="autoLbl">자동 30s</span><span id="autoCdWrap"> · <b id="autoCd">30s</b></span></span>
+    </button>
+    <span id="autoLast" class="autolast">가격 갱신 —</span>
+  </div>
+
+  <div class="tabs" id="modeTabs">
+    <button class="tab active" data-mode="1">📈 차트·거래량</button>
+    <button class="tab" data-mode="2">🧭 종합 분석</button>
+  </div>
+
+  <div class="thrgrid" id="thrChips" role="group" aria-label="시총 구간 선택">
+    <button class="tchip" data-range="lt100">100억 미만</button>
+    <button class="tchip active" data-range="100_200">100~200억</button>
+    <button class="tchip" data-range="200_300">200~300억</button>
+    <button class="tchip" data-range="300_500">300~500억</button>
+    <button class="tchip" data-range="500_1000">500~1,000억</button>
+    <button class="tchip" data-range="lt500">500억 미만</button>
+  </div>
+
+  <div class="tabs period" id="periodTabs" hidden>
+    <button class="tab active" data-h="24h">24시간</button>
+    <button class="tab" data-h="3d">3일</button>
+    <button class="tab" data-h="7d">7일</button>
+  </div>
+
+  <div class="filters" id="filtChips" role="group" aria-label="초입 필터">
+    <button class="fchip active" data-filt="entry">초입만<small>+15% 미만</small></button>
+    <button class="fchip" data-filt="bottom">바닥권<small>+5% 미만</small></button>
+    <button class="fchip" data-filt="all">전체<small>필터 없음</small></button>
+  </div>
+  <div id="filtNote" class="fnote"></div>
+
+  <div id="scanCard" class="scan">
+    <div class="scanline"><span id="stepText">스캔 준비…</span><span id="stepPct">0%</span></div>
+    <div class="bar"><i id="barFill"></i></div>
+    <div id="scanDetail"></div>
+  </div>
+
+  <div id="srcBadge" class="badges"></div>
+
+  <div id="disclaimer" class="note">※ <b>추정 확률</b>은 통계적 수익 보장이 아닌 <b>지표 가중치 기반 자체 추정 점수(참고용)</b>이며 투자 조언이 아닙니다.<br>※ <b>상폐 위험</b>은 거래대금·시총·낙폭·미유통 비율 기반의 <b>참고 지표</b>이며, 바이낸스 공식 상폐 예고가 아닙니다.</div>
+  <div id="termNote" class="term">※ <b>미유통</b> = 최대발행량(없으면 총발행량)−유통량 · 락업 해제 대기·장기 미발행·스테이킹 물량이 섞인 추정치로 <b>전부 곧 풀린다는 뜻은 아닙니다</b>.</div>
+
+  <main id="list"></main>
+
+  <div id="emptyCard" class="empty" hidden>조건에 맞는 코인이 없습니다. 시총 구간을 바꾸거나 자동 갱신을 기다려 보세요.</div>
+
+  <details id="srcDetails" class="src">
+    <summary>데이터 출처·한계 보기</summary>
+    <div class="srcTools"><button type="button" id="btnRefresh" aria-label="지금 전체 새로고침">↻ 지금 전체 새로고침</button><span class="srcRefreshNote">위 자동 30s 스위치가 켜져 있으면 30초 자동 갱신 · 무거운 메타데이터는 10분마다 자동 갱신</span></div>
+    <div id="srcBody"></div>
+  </details>
+
+  <footer class="foot">v11 · 기본 시총 100~200억 · 시총 구간 6종 · 24h/3일/7일 등락률 · 상장폐지 위험도 참고 지표(공식 공지 아님) · 30초 자동 갱신 토글(기본 ON · bpr_auto_v1) · BTC 스팟 실시간 · 도넛 탭=락업·언락 일정 · 모달 상단 바이낸스/바이비트 거래 버튼 · 초입 필터·락업/미유통 · API 0원 · Gemini 미사용 · 바이낸스 선물/스팟·바이비트 상장 확인·CoinPaprika/CoinGecko/DefiLlama/바이낸스 공지 공개 데이터</footer>
+</div>
+
+<div id="modal" class="modal" hidden>
+  <div class="sheet" role="dialog" aria-modal="true" aria-label="코인 상세">
+    <div class="sheetHead">
+      <div id="mRank" class="rank">1</div>
+      <div class="mTitle">
+        <div id="mSym" class="mSym">—</div>
+        <div id="mName" class="mName">—</div>
+      </div>
+      <button id="mClose" aria-label="닫기">✕</button>
+    </div>
+    <div class="mTabs" id="mTabs" role="tablist">
+      <button class="mtab active" data-mview="detail" role="tab" aria-selected="true">📊 코인 상세</button>
+      <button class="mtab" data-mview="unlock" role="tab" aria-selected="false">🔓 락업·언락 일정</button>
+    </div>
+    <!-- v7: 거래 버튼 바 — 탭 바로 아래, 두 탭(코인 상세·락업·언락 일정) 모두에서 본문 맨 위에 바로 보인다 -->
+    <div id="mTradeBar" class="tradebar" aria-label="거래소 바로가기"></div>
+    <div id="mBody"></div>
+    <div id="uBody" hidden></div>
+  </div>
+</div>
+
+<script src="./seed.js"></script>
+<script src="./radar-core.js"></script>
+<script>
+(function () {
+'use strict';
+var RC = window.RadarCore;
+window.addEventListener('error', function (ev) { window.__bprErr = String((ev && ev.message) || ev) + ' @' + (ev && ev.lineno) + ':' + (ev && ev.colno); });
+var SEED = window.BPR_SEED || { meta: {}, coins: [], sparks: {}, cgBySym: {}, extras: {} };
+
+/* ───────────────────────── 상수·유틸 ───────────────────────── */
+var CFG = {
+  BN_HOSTS: ['https://fapi.binance.com', 'https://www.binance.com'],
+  CP_TICKERS: 'https://api.coinpaprika.com/v1/tickers?quotes=USD',
+  CP_COIN: function (id) { return 'https://api.coinpaprika.com/v1/coins/' + encodeURIComponent(id); },
+  FX: 'https://open.er-api.com/v6/latest/USD',
+  CG_MARKETS: function (p) { return 'https://api.coingecko.com/api/v3/coins/markets?vs_currency=usd&order=market_cap_desc&per_page=250&page=' + p + '&sparkline=false&price_change_percentage=24h,7d'; },
+  CG_COIN: function (id) { return 'https://api.coingecko.com/api/v3/coins/' + encodeURIComponent(id) + '?localization=false&tickers=false&market_data=true&community_data=false&developer_data=false&sparkline=false'; },
+  GH_REPO: function (repo) { return 'https://api.github.com/repos/' + repo; },
+  DEFI_EMISSIONS: function (slug) { return 'https://defillama-datasets.llama.fi/emissions/' + encodeURIComponent(slug); },
+  CG_WEB: function (id) { return 'https://www.coingecko.com/en/coins/' + encodeURIComponent(id); },
+  /* v5: BTC 스팟 실시간 1순위 → 선물 폴백 → REST 30초 폴백 */
+  BTC_WS: [
+    { name: 'spot', url: 'wss://stream.binance.com:9443/ws/btcusdt@miniTicker', label: 'BTC/USDT · 바이낸스 스팟 실시간' },
+    { name: 'futures', url: 'wss://fstream.binance.com/ws/btcusdt@miniTicker', label: 'BTC/USDT · 바이낸스 선물 실시간' }
+  ],
+  UNLOCK_WEB: {
+    tokenomist: 'https://tokenomist.ai/', cryptorank: 'https://cryptorank.io/token-unlock', defillama: 'https://defillama.com/unlocks'
+  },
+  /* v7: 바이비트 USDT 무기한 상장 목록(부팅 시 1회 확인) + 미상장 시 마켓 검색 링크 */
+  BYBIT_INFO: 'https://api.bybit.com/v5/market/instruments-info?category=linear&limit=1000',
+  BYBIT_MARKETS: 'https://www.bybit.com/en/markets/overview',
+  /* v10: 바이낸스 공개 상폐 공지(무료·키 없음·CORS 허용) + 공식 공지 페이지 */
+  BN_DELIST_ANN: 'https://www.binance.com/bapi/composite/v1/public/cms/article/catalog/list/query?catalogId=161&pageNo=1&pageSize=20',
+  BN_DELIST_DETAIL: function (code) { return 'https://www.binance.com/bapi/composite/v1/public/cms/article/detail/query?articleCode=' + encodeURIComponent(code); },
+  BN_DELIST_WEB: 'https://www.binance.com/en/support/announcement/delisting',
+  BN_ANN_WEB: function (code) { return 'https://www.binance.com/en/support/announcement/detail/' + encodeURIComponent(code); }
+};
+var LS = {
+  scan: 'bpr_scan_v6', cg: 'bpr_cg_v2', cp: 'bpr_cp_v2', fx: 'bpr_fx_v1', extras: 'bpr_extras_v1', cgextra: 'bpr_cgextra_v1',
+  /* v8: 시총 구간 선택은 새 키에만 저장한다. v6/v7 사용자의 옛 캐시(bpr_scan_v6.range='lt500')를
+     무시하고, v8 첫 방문에는 항상 기본값 100~200억이 선택되게 한다. */
+  range: 'bpr_range_v8',
+  delist: 'bpr_delist_v1'
+};
+var TTL = { scan: 10 * 60e3, cg: 30 * 60e3, cp: 5 * 60e3, fx: 6 * 3600e3, extras: 24 * 3600e3, delist: 6 * 3600e3 };
+
+function $(id) { return document.getElementById(id); }
+function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]; }); }
+function sleep(ms) { return new Promise(function (r) { setTimeout(r, ms); }); }
+function lsGet(k, def) { try { var v = localStorage.getItem(k); return v ? JSON.parse(v) : def; } catch (e) { return def; } }
+function lsSet(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); return true; } catch (e) { return false; } }
+function kst(ms) {
+  if (!ms) return '—';
+  try {
+    var d = new Date(ms);
+    var p = function (n) { return (n < 10 ? '0' : '') + n; };
+    return p(d.getHours()) + ':' + p(d.getMinutes());
+  } catch (e) { return '—'; }
+}
+function kstFull(ms) {
+  if (!ms) return '—';
+  var d = new Date(ms);
+  var p = function (n) { return (n < 10 ? '0' : '') + n; };
+  return d.getFullYear() + '-' + p(d.getMonth() + 1) + '-' + p(d.getDate()) + ' ' + p(d.getHours()) + ':' + p(d.getMinutes());
+}
+function shortSym(sym) { return String(sym || '').replace(/USDT$/, ''); }
+function fmtPrice(p) {
+  if (!(p > 0)) return '—';
+  if (p >= 1000) return p.toLocaleString('ko-KR', { maximumFractionDigits: 1 });
+  if (p >= 1) return p.toFixed(3).replace(/0+$/, '').replace(/\.$/, '');
+  if (p >= 0.01) return p.toFixed(4);
+  if (p >= 0.0001) return p.toFixed(5);
+  return p.toExponential(2);
+}
+function fmtKrw(usd, fx) {
+  if (!(usd > 0) || !(fx > 0)) return '—';
+  var krw = usd * fx;
+  if (krw >= 1e12) return (krw / 1e12).toFixed(2) + '조';
+  if (krw >= 1e10) return (krw / 1e8).toFixed(0).replace(/\B(?=(\d{3})+(?!\d))/g, ',') + '억';
+  return (krw / 1e8).toFixed(1).replace(/\.0$/, '') + '억';
+}
+function fmtUsd(usd) {
+  if (!(usd > 0)) return '—';
+  if (usd >= 1e9) return '$' + (usd / 1e9).toFixed(2) + 'B';
+  if (usd >= 1e6) return '$' + (usd / 1e6).toFixed(1) + 'M';
+  if (usd >= 1e3) return '$' + (usd / 1e3).toFixed(1) + 'K';
+  return '$' + usd.toFixed(0);
+}
+function pctS(v, d) {
+  if (v == null || !isFinite(v)) return '—';
+  var n = v * 100;
+  return (n >= 0 ? '+' : '') + n.toFixed(d == null ? 1 : d) + '%';
+}
+function clampText(s, n) { s = String(s || ''); return s.length > n ? s.slice(0, n - 1) + '…' : s; }
+function fmtQty(n) {
+  n = +n || 0;
+  if (!(n > 0)) return '0';
+  if (n >= 1e12) return (n / 1e12).toFixed(2).replace(/\.?0+$/, '') + '조';
+  if (n >= 1e8) return (n / 1e8).toFixed(2).replace(/\.?0+$/, '') + '억';
+  if (n >= 1e4) return (n / 1e4).toFixed(1).replace(/\.0$/, '') + '만';
+  return Math.round(n).toLocaleString('ko-KR');
+}
+function fmtEok(krw) {
+  krw = +krw || 0;
+  if (!(krw > 0)) return '0원';
+  if (krw >= 1e12) return (krw / 1e12).toFixed(2) + '조';
+  if (krw >= 1e10) return Math.round(krw / 1e8).toLocaleString('ko-KR') + '억';
+  if (krw >= 1e9) return (krw / 1e8).toFixed(1).replace(/\.0$/, '') + '억';
+  if (krw >= 1e8) return (krw / 1e8).toFixed(2) + '억';
+  if (krw >= 1e4) return Math.round(krw / 1e4).toLocaleString('ko-KR') + '만원';
+  return '0원';
+}
+
+/* ───────────────────────── 상태 ───────────────────────── */
+var S = {
+  mode: 1, period: '24h', range: '100_200', thr: 20000000000, bucketLoading: false,   // v8: 기본 시총 구간 100~200억
+  filter: 'entry',           // v2: 초입 필터 (기본값 ON) — entry / bottom / all
+  rankedAll: [], rankedExcluded: [],
+  unlockLive: {},            // DefiLlama 언락 실시간 조회 캐시 (slug 별)
+  fx: SEED.meta.fx || 1342, fxSrc: 'seed', fxTs: SEED.meta.measuredAt || 0,
+  bnHost: null, bnOk: false,
+  cg: {}, cgTs: SEED.meta.measuredAt || 0, cgLive: false,
+  cgExtra: lsGet(LS.cgextra, {}),
+  extras: {},
+  records: [],           // 현재 점수 계산 가능한 레코드들
+  recBySym: {},
+  base: null,            // 라이브 스캔의 기본 레코드(지표 전)
+  kl: {}, klFail: {},
+  cpLive: false, cpTs: 0,
+  scanTs: 0, scanning: false,
+  snapshotMode: true,   // 표시 중인 데이터가 스냅샷인지
+  lastError: '',
+  ghBlocked: false,
+  ranked: [],
+  /* v4: 30초 자동 가격 갱신 */
+  liveTickTs: 0, liveTickN: 0, tickerBusy: false
+};
+
+/* v4·v11: 30초 자동 갱신 상태 (기본 켜짐 · bpr_auto_v1에 ON/OFF 저장 · v11에서 토글 복구) */
+var AUTO = {
+  on: (function () { try { var v = localStorage.getItem('bpr_auto_v1'); return v === null ? true : v === '1'; } catch (e) { return true; } })(),
+  periodMs: 30000,
+  metaEveryMs: 10 * 60e3,   // 무거운 메타데이터(CoinGecko/CoinPaprika 등)는 10분마다
+  nextAt: 0, lastTry: 0, lastMetaTs: 0, failNote: '', timer: null
+};
+
+/* v4: BTCUSDT 실시간 WebSocket 상태 · v5: 스팟 우선 + 선물 폴백 */
+var BTC = {
+  ws: null, price: 0, prev: 0, chg: 0, tickDir: 0, mode: 'idle', openedAt: 0,
+  failures: 0, retry: 0, retryTimer: null, lastPaint: 0, paintTimer: null, lastMsg: 0, silentTimer: null,
+  epIdx: 0, ep: 'spot', msgN: 0, lastFlashPx: 0
+};
+
+/* v7: 바이비트 USDT 무기한 상장 목록 상태 — 부팅 시 1회 가볍게 확인, 실패해도 앱은 그대로 동작 */
+var BYBIT = { tried: false, loading: false, loaded: false, symbols: null, count: 0, ts: 0, err: '' };
+
+/* v10: 바이낸스 공식 상폐 공지 매칭 상태 (무료 공개 API · 6시간 캐시 · 실패하면 지어내지 않음) */
+var DELIST = { tried: false, loading: false, loaded: false, ts: 0, err: '', articles: [], bySym: {}, count: 0, stale: false };
+
+/* 시드(내장 스냅샷) 초기화 */
+function initFromSeed() {
+  var cgs = {};
+  for (var k in SEED.cgBySym) cgs[k] = SEED.cgBySym[k];
+  S.cg = cgs;
+  S.cgTs = SEED.meta.cgMeasuredAt || SEED.meta.measuredAt || 0;
+  S.cgLive = false;
+  var ex = {};
+  for (var sym in (SEED.extras || {})) ex[sym] = Object.assign({ _ts: SEED.meta.measuredAt || 0 }, SEED.extras[sym]);
+  var storedEx = lsGet(LS.extras, {});
+  for (var s2 in storedEx) { if (storedEx[s2] && storedEx[s2]._ts) ex[s2] = storedEx[s2]; }
+  S.extras = ex;
+  S.fx = SEED.meta.fx || 1342; S.fxSrc = 'seed'; S.fxTs = SEED.meta.measuredAt || 0;
+  setRecordsFromSeed();
+}
+function setRecordsFromSeed() {
+  var arr = (SEED.coins || []).map(function (c) {
+    var r = Object.assign({}, c);
+    var cg = S.cg[r.sym] || null;
+    if (cg) { r.cgId = cg.id || r.cgId || null; r.cgMcap = cg.mcap; r.cgChg24 = cg.chg24; r.cgChg7d = cg.chg7d; if (!r.fdvUsd && cg.fdv) r.fdvUsd = cg.fdv; }
+    var e = S.extras[r.sym];
+    if (e) mergeExtra(r, e);
+    r._snap = true;
+    return r;
+  });
+  S.records = arr;
+  rebuildIndex();
+  S.snapshotMode = true;
+}
+function mergeExtra(r, e) {
+  if (!e) return;
+  if (e.openSource !== undefined) r.openSource = e.openSource;
+  if (e.devStatus !== undefined) r.devStatus = e.devStatus;
+  if (e.tags) r.tags = e.tags;
+  if (e.ghRepo !== undefined) { r.ghRepo = e.ghRepo; r.hasGh = !!e.ghRepo; }
+  if (e.site) r.site = e.site;
+  if (e.desc) r.desc = e.desc;
+  if (e.ghFetched) { r.ghFetched = true; r.ghPushedAt = e.ghPushedAt; r.ghStars = e.ghStars; r.ghArchived = e.ghArchived; r.ghScore = e.ghScore != null ? e.ghScore : RC.ghScoreFrom(e.ghPushedAt, e.ghStars, Date.now()); }
+  if (e.sent != null) r.sent = e.sent;
+  if (e.watch != null) r.watch = e.watch;
+}
+function rebuildIndex() {
+  S.recBySym = {};
+  for (var i = 0; i < S.records.length; i++) S.recBySym[S.records[i].sym] = S.records[i];
+}
+
+/* ───────────────────────── 네트워크 ───────────────────────── */
+function fetchJSON(url, ms) {
+  ms = ms || 9000;
+  var ctrl = new AbortController();
+  var to = setTimeout(function () { try { ctrl.abort(); } catch (e) {} }, ms);
+  return fetch(url, { signal: ctrl.signal, cache: 'no-store' }).then(function (r) {
+    return r.text().then(function (t) {
+      var data = null; try { data = JSON.parse(t); } catch (e) {}
+      return { ok: r.ok, status: r.status, data: data, headers: r.headers };
+    });
+  }).catch(function (e) {
+    return { ok: false, status: 0, error: String((e && e.message) || e), data: null };
+  }).then(function (res) { clearTimeout(to); return res; });
+}
+
+var bnHostIdx = 0;
+async function bnGet(path, ms) {
+  var order = [];
+  if (S.bnHost) order.push(S.bnHost);
+  CFG.BN_HOSTS.forEach(function (h) { if (order.indexOf(h) < 0) order.push(h); });
+  var last = null;
+  for (var attempt = 0; attempt < 3; attempt++) {
+    var again = false;
+    for (var i = 0; i < order.length; i++) {
+      var r = await fetchJSON(order[i] + path, ms || 9000);
+      if (r.ok && r.data != null) { S.bnHost = order[i]; return r.data; }
+      last = r;
+      if (r.status === 429 || r.status === 418 || r.status === 0 || r.status >= 500) again = true;
+    }
+    if (!again) break;
+    await sleep(400 + Math.random() * 400 + attempt * 1200);
+  }
+  var err = new Error('Binance ' + (last ? (last.status || last.error) : 'fail'));
+  err.status = last && last.status;
+  throw err;
+}
+
+/* ───────────────────────── 스캔 ───────────────────────── */
+function step(text, pct, detail) {
+  $('stepText').textContent = text;
+  $('stepPct').textContent = Math.round(pct) + '%';
+  $('barFill').style.width = Math.max(0, Math.min(100, pct)) + '%';
+  $('scanDetail').textContent = detail || '';
+}
+function setScanErr(msg) {
+  $('scanCard').classList.add('err');
+  $('stepText').textContent = msg;
+}
+function clearScanErr() { $('scanCard').classList.remove('err'); $('scanCard').classList.remove('done'); }
+
+function mapLimit(items, limit, fn) {
+  return new Promise(function (resolve) {
+    var i = 0, out = new Array(items.length), running = 0, resolved = false;
+    function next() {
+      if (i >= items.length && running === 0) { if (!resolved) { resolved = true; resolve(out); } return; }
+      while (running < limit && i < items.length) {
+        (function (idx) {
+          running++;
+          Promise.resolve().then(function () { return fn(items[idx], idx); }).then(function (v) { out[idx] = v; },
+            function (e) { out[idx] = null; }).then(function () { running--; next(); });
+        })(i++);
+      }
+    }
+    if (!items.length) { resolve(out); return; }
+    next();
+  });
+}
+
+async function loadFx(force) {
+  var c = lsGet(LS.fx, null);
+  if (!force && c && c.rate > 500 && (Date.now() - c.ts) < TTL.fx) {
+    S.fx = c.rate; S.fxSrc = c.src || 'live'; S.fxTs = c.ts; return;
+  }
+  var r = await fetchJSON(CFG.FX, 6000);
+  if (r.ok && r.data && r.data.rates && r.data.rates.KRW > 500) {
+    S.fx = r.data.rates.KRW; S.fxSrc = 'live'; S.fxTs = Date.now();
+    lsSet(LS.fx, { rate: S.fx, ts: S.fxTs, src: 'live', upd: r.data.time_last_update_utc || '' });
+  } else if (c && c.rate > 500) {
+    S.fx = c.rate; S.fxSrc = c.src || 'cache'; S.fxTs = c.ts;
+  } else {
+    S.fx = SEED.meta.fx || 1342; S.fxSrc = 'default'; S.fxTs = SEED.meta.measuredAt || 0;
+  }
+}
+
+async function loadCp(force) {
+  var c = lsGet(LS.cp, null);
+  if (!force && c && c.rows && (Date.now() - c.ts) < TTL.cp) {
+    S.cpLive = false; S.cpTs = c.ts; return c.rows;
+  }
+  step('시총 데이터 불러오는 중… (CoinPaprika)', 8);
+  var r = await fetchJSON(CFG.CP_TICKERS, 20000);
+  if (r.ok && Array.isArray(r.data) && r.data.length > 100) {
+    var rows = r.data.map(function (c0) {
+      var q = (c0.quotes && c0.quotes.USD) || {};
+      return [c0.symbol || '', c0.id || '', c0.name || '', q.market_cap || 0, c0.rank || 0,
+        q.volume_24h_change_24h, q.percent_change_1h, q.percent_change_24h, q.percent_change_7d, q.percent_change_30d,
+        c0.total_supply || 0, c0.max_supply || 0, q.price || 0];
+    });
+    S.cpLive = true; S.cpTs = Date.now();
+    lsSet(LS.cp, { ts: S.cpTs, rows: rows });
+    return rows;
+  }
+  if (c && c.rows) { S.cpLive = false; S.cpTs = c.ts; return c.rows; }
+  S.cpLive = false; S.cpTs = 0;
+  return null;
+}
+
+function buildBase(ex, t24arr, premArr, cpRows) {
+  var t24 = {}, prem = {};
+  (t24arr || []).forEach(function (x) { t24[x.symbol] = x; });
+  (premArr || []).forEach(function (x) { prem[x.symbol] = x; });
+  var cpBy = {};
+  if (cpRows) cpRows.forEach(function (r) { var k = String(r[0]).toUpperCase(); (cpBy[k] = cpBy[k] || []).push(r); });
+  var perps = (ex.symbols || []).filter(function (s) {
+    return s.contractType === 'PERPETUAL' && s.quoteAsset === 'USDT' && s.status === 'TRADING';
+  });
+  var out = [], skipped = 0;
+  perps.forEach(function (s) {
+    var sym = s.symbol, base = String(s.baseAsset || '').toUpperCase();
+    var b2 = base.replace(/^(1000000|1000)/, '');
+    var t = t24[sym], p = prem[sym] || {};
+    if (!t) { skipped++; return; }
+    var price = parseFloat(t.lastPrice) || 0;
+    if (!(price > 0)) { skipped++; return; }
+    var cands = cpBy[base] || cpBy[b2] || [];
+    var cp = null;
+    if (cands.length === 1) cp = cands[0];
+    else if (cands.length > 1) cp = RC.pickByPrice(cands, price, function (c) { return +c[12]; }, function (c) { return c[4]; });
+    var cg = S.cg[sym] || null;
+    var cpId = cp ? cp[1] : null, name = (cp && cp[2]) || (cg && cg.name) || base;
+    var mcap = null, rank = null, volChg = null, p1h = null, p24 = null, p7d = null, p30d = null, total = 0, max = 0;
+    if (cp) { mcap = cp[3] || null; rank = cp[4] || null; volChg = cp[5]; p1h = cp[6]; p24 = cp[7]; p7d = cp[8]; p30d = cp[9]; total = cp[10] || 0; max = cp[11] || 0; }
+    if (!mcap && cg && cg.mcap) { mcap = cg.mcap; rank = cg.rank || rank; }
+    var fdv = (cg && cg.fdv) ? cg.fdv : (price * (max || total) || null);
+    var qv24 = parseFloat(t.quoteVolume) || 0;
+    /* v2: 락업·미유통 계산용 공급량 — CoinGecko 우선, 없으면 CoinPaprika·시총/가격 */
+    var mult = /^1000000/.test(base) ? 1e6 : (/^1000/.test(base) ? 1e3 : 1);
+    var cgCirc = (cg && cg.circ) || 0, cgTotal = (cg && cg.total) || 0, cgMax = (cg && cg.max) || 0;
+    var supCirc = cgCirc || ((mcap && price) ? (mcap / price) * mult : 0);
+    var supTotal = cgTotal || total || 0;
+    var supMax = cgMax || max || 0;
+    var rec = {
+      sym: sym, base: base, name: name, cpId: cpId, cgId: (cg && cg.id) || null,
+      onboard: s.onboardDate || null,
+      price: price, chg24: (parseFloat(t.priceChangePercent) || 0) / 100, qv24: qv24,
+      high24: parseFloat(t.highPrice) || 0, low24: parseFloat(t.lowPrice) || 0,
+      funding: parseFloat(p.lastFundingRate) || 0,
+      markPremium: (parseFloat(p.markPrice) && parseFloat(p.indexPrice)) ? (parseFloat(p.markPrice) / parseFloat(p.indexPrice) - 1) : 0,
+      mcapUsd: mcap, mcapRank: rank, fdvUsd: fdv,
+      supCirc: supCirc, supTotal: supTotal, supMax: supMax,
+      volChg24: volChg, p1h: p1h, p24: p24, p7d: p7d, p30d: p30d,
+      turnover: mcap ? qv24 / mcap : null,
+      _t: t, _p: p, _live: true
+    };
+    var e = S.extras[sym]; if (e) mergeExtra(rec, e);
+    out.push(rec);
+  });
+  return { recs: out, perps: perps.length, skipped: skipped };
+}
+
+async function ensureKlines(syms, onProg) {
+  var todo = syms.filter(function (s) { return !S.kl[s] && !S.klFail[s]; });
+  if (!todo.length) return 0;
+  var done = 0;
+  await mapLimit(todo, 6, async function (sym) {
+    var q = encodeURIComponent(sym);
+    try {
+      var res = await Promise.all([
+        bnGet('/fapi/v1/klines?symbol=' + q + '&interval=1h&limit=180', 12000), /* v6: 180봉(7.5일) — 3일(72h)·7일(168h) 등락률 기준 종가 확보 */
+        bnGet('/fapi/v1/klines?symbol=' + q + '&interval=1d&limit=60', 12000),
+        bnGet('/futures/data/openInterestHist?symbol=' + q + '&period=1h&limit=25', 12000)
+      ]);
+      S.kl[sym] = { h: res[0], d: res[1], oi: res[2], ts: Date.now() };
+    } catch (e) {
+      S.klFail[sym] = (e && e.status) || 1;
+    }
+    done++;
+    if (onProg) onProg(done, todo.length);
+  });
+  return todo.length;
+}
+
+function applyMetrics(rec, kl) {
+  if (!kl || !kl.h) return false;
+  var m = RC.computeMetrics(kl.h, kl.d, rec._t, rec._p, kl.oi);
+  if (!m || !(m.price > 0) || (m.barsH || 0) < 10) return false;
+  for (var k in m) rec[k] = m[k];
+  rec.turnover = rec.mcapUsd ? rec.qv24 / rec.mcapUsd : rec.turnover;
+  return true;
+}
+
+/* 추가 실측: CoinPaprika 코인 상세 + GitHub (상위 후보만) */
+async function ensureExtras(syms) {
+  var todo = syms.filter(function (sym) {
+    var e = S.extras[sym];
+    if (!e) return true;
+    if (!e._ts || (Date.now() - e._ts) > TTL.extras) return true;
+    if (e.ghRepo && !e.ghFetched && !S.ghBlocked) return true;
+    return false;
+  });
+  if (!todo.length) return;
+  await mapLimit(todo, 4, async function (sym) {
+    var rec = S.recBySym[sym];
+    var e = Object.assign({}, S.extras[sym] || {});
+    if (!e._ts || (e.openSource === undefined && rec && rec.cpId)) {
+      if (rec && rec.cpId) {
+        var d = await fetchJSON(CFG.CP_COIN(rec.cpId), 9000);
+        if (d.ok && d.data && typeof d.data === 'object') {
+          var det = d.data;
+          e.openSource = det.open_source;
+          e.devStatus = det.development_status;
+          e.tags = (det.tags || []).map(function (t) { return t.name; }).slice(0, 4);
+          var links = det.links || {};
+          var srcs = links.source_code || [];
+          var site = (links.website || [])[0] || null;
+          e.site = site;
+          e.desc = (det.description || '').replace(/\s+/g, ' ').slice(0, 140);
+          var gh = null;
+          for (var i = 0; i < srcs.length; i++) {
+            var mm = /^https?:\/\/github\.com\/([^\/]+)\/([^\/#?]+)/.exec(srcs[i] || '');
+            if (mm) { gh = mm[1] + '/' + mm[2].replace(/\.git$/, ''); break; }
+          }
+          e.ghRepo = gh;
+          e.sourceCode = srcs[0] || null;
+          e._ts = Date.now();
+        }
+      }
+    }
+    if (e.ghRepo && !e.ghFetched && !S.ghBlocked) {
+      var g = await fetchJSON(CFG.GH_REPO(e.ghRepo), 8000);
+      if (g.ok && g.data && g.data.pushed_at) {
+        e.ghFetched = true;
+        e.ghPushedAt = new Date(g.data.pushed_at).getTime();
+        e.ghStars = g.data.stargazers_count || 0;
+        e.ghArchived = !!g.data.archived;
+        e.ghScore = RC.ghScoreFrom(e.ghPushedAt, e.ghStars, Date.now());
+      } else if (g.status === 403 || g.status === 429) {
+        S.ghBlocked = true;
+      } else if (g.status === 404) {
+        e.ghRepo = null;
+      }
+    }
+    S.extras[sym] = e;
+    if (rec) mergeExtra(rec, e);
+  });
+  lsSet(LS.extras, S.extras);
+}
+
+/* CoinGecko: 30분 캐시 + 라이브 시도(분당 2회 한도라 실패 시 스냅샷 유지) */
+async function refreshCgIfStale(force) {
+  if (!force && S.cgLive && (Date.now() - S.cgTs) < TTL.cg) return;
+  var c = lsGet(LS.cg, null);
+  if (!force && c && c.ts && (Date.now() - c.ts) < TTL.cg && c.rows && c.rows.length) {
+    applyCgRows(c.rows); S.cgTs = c.ts; S.cgLive = true; return;
+  }
+  step('CoinGecko 최신 시총 확인 중…', 86);
+  var got = [], pages = [1, 2];
+  for (var i = 0; i < pages.length; i++) {
+    var r = await fetchJSON(CFG.CG_MARKETS(pages[i]), 9000);
+    if (!r.ok || !Array.isArray(r.data)) break;
+    r.data.forEach(function (x) {
+      got.push([x.symbol || '', x.id || '', x.current_price || 0, x.market_cap || 0, x.market_cap_rank || 0,
+        x.fully_diluted_valuation || 0, x.circulating_supply || 0, x.total_supply || 0, x.max_supply || 0,
+        x.price_change_percentage_24h, x.price_change_percentage_7d_in_currency]);
+    });
+  }
+  if (got.length) {
+    applyCgRows(got); S.cgTs = Date.now(); S.cgLive = true;
+    lsSet(LS.cg, { ts: S.cgTs, rows: got });
+  }
+}
+function applyCgRows(rows) {
+  // CoinGecko row -> 우리 심볼 키에 매핑(기존 cgBySym의 id→심볼 이용, 없으면 SYMBOL+USDT)
+  var idToSym = {};
+  for (var sym in S.cg) { if (S.cg[sym] && S.cg[sym].id) idToSym[S.cg[sym].id] = sym; }
+  rows.forEach(function (x) {
+    var sym = idToSym[x[1]] || (String(x[0]).toUpperCase() + 'USDT');
+    if (!S.cg[sym]) return;
+    if (+x[2] > 0) S.cg[sym] = Object.assign({}, S.cg[sym], {
+      mcap: x[3], rank: x[4], fdv: x[5], circ: x[6], total: x[7], max: x[8], chg24: x[9], chg7d: x[10]
+    });
+  });
+}
+
+/* 메인 스캔 */
+async function runScan(opts) {
+  if (S.scanning) return;
+  opts = opts || {};
+  S.scanning = true;
+  clearScanErr();
+  $('btnRefresh').classList.add('busy');
+  var t0 = Date.now();
+  try {
+    step('바이낸스 선물 시장 정보 불러오는 중…', 3);
+    var trio = await Promise.all([
+      bnGet('/fapi/v1/exchangeInfo', 15000),
+      bnGet('/fapi/v1/ticker/24hr', 15000),
+      bnGet('/fapi/v1/premiumIndex', 15000)
+    ]);
+    var ex = trio[0], t24arr = trio[1], premArr = trio[2];
+    if (!ex || !Array.isArray(ex.symbols)) throw new Error('exchangeInfo 응답 형식 오류');
+    /* v4: 스캔 티커에서 BTCUSDT를 BTC 실시간 바에 초기 반영 (WS 연결 전/폴백) */
+    if (Array.isArray(t24arr)) {
+      for (var bti = 0; bti < t24arr.length; bti++) { if (t24arr[bti] && t24arr[bti].symbol === 'BTCUSDT') { btcFromTicker(t24arr[bti]); break; } }
+    }
+
+    await loadFx(!!opts.force);
+    var cpRows = await loadCp(!!opts.force);
+    await refreshCgIfStale(!!opts.force);
+
+    var built = buildBase(ex, t24arr, premArr, cpRows);
+    S.base = built;
+    S.records = built.recs;
+    rebuildIndex();
+
+    // 기준 시총 미만 후보
+    var thrUsd = S.thr / S.fx;
+    var cands = S.records.filter(function (r) { return r.mcapUsd > 0 && r.mcapUsd < thrUsd; });
+    var withM = cands.filter(function (r) { return S.kl[r.sym]; });
+    var need = cands.filter(function (r) { return !S.kl[r.sym] && !S.klFail[r.sym]; });
+    if (need.length) {
+      step('캔들·거래량 분석 중… (0/' + need.length + ')', 14);
+      await ensureKlines(need.map(function (r) { return r.sym; }), function (d, n) {
+        step('캔들·거래량 분석 중… (' + d + '/' + n + ')', 14 + 66 * d / n, '1시간·1일 캔들 + 미결제약정 이력');
+      });
+    }
+    // 네트워크 순간 오류로 실패한 종목 1회 재시도
+    var failed = cands.filter(function (r) { return !S.kl[r.sym] && S.klFail[r.sym]; });
+    if (failed.length) {
+      step('실패 ' + failed.length + '개 재시도 중… (0/' + failed.length + ')', 80);
+      failed.forEach(function (r) { delete S.klFail[r.sym]; });
+      await ensureKlines(failed.map(function (r) { return r.sym; }), function (d, n) {
+        step('실패 ' + n + '개 재시도 중… (' + d + '/' + n + ')', 80 + 4 * d / n, '네트워크 오류로 누락된 캔들 다시 받는 중');
+      });
+    }
+    var okRecs = [], failN = 0;
+    cands.forEach(function (r) {
+      if (applyMetrics(r, S.kl[r.sym])) okRecs.push(r); else failN++;
+    });
+    S.records = okRecs;
+    rebuildIndex();
+    step('종합 점수 계산 중…', 84);
+    var rankNow = { 1: RC.rank(S.records, 1, '24h', S.thr, S.fx) };
+    ['24h', '3d', '7d'].forEach(function (h) { rankNow['2_' + h] = RC.rank(S.records, 2, h, S.thr, S.fx); });
+
+    // 상위 후보 추가 실측 (개발자·커뮤니티)
+    var topSet = {};
+    rankNow[1].slice(0, 12).forEach(function (x) { topSet[x.rec.sym] = 1; });
+    ['24h', '3d', '7d'].forEach(function (h) { rankNow['2_' + h].slice(0, 12).forEach(function (x) { topSet[x.rec.sym] = 1; }); });
+    var topSyms = Object.keys(topSet);
+    step('개발자·커뮤니티 확인 중…', 90, '상위 ' + topSyms.length + '개 후보: CoinPaprika 상세 · GitHub 공개 API');
+    await ensureExtras(topSyms);
+
+    // #1 후보 CoinGecko 상세 1건(감정투표·관심목록) 시도 — 한도(분당 2회)면 조용히 스킵
+    try {
+      var first2 = rankNow['2_24h'][0] && rankNow['2_24h'][0].rec;
+      var cgId = first2 && (first2.cgId || (S.cg[first2.sym] && S.cg[first2.sym].id));
+      if (cgId && !S.cgExtra[cgId]) {
+        var cgd = await fetchJSON(CFG.CG_COIN(cgId), 8000);
+        if (cgd.ok && cgd.data) {
+          S.cgExtra[cgId] = { sent: cgd.data.sentiment_votes_up_percentage, watch: cgd.data.watchlist_portfolio_users,
+            site: ((cgd.data.links || {}).homepage || [])[0] || null, tw: (cgd.data.links || {}).twitter_screen_name || null, ts: Date.now() };
+          lsSet(LS.cgextra, S.cgExtra);
+        }
+      }
+    } catch (e) {}
+
+    S.scanTs = Date.now();
+    S.snapshotMode = false;
+    S.lastError = '';
+    /* v4: 스캔이 끝나면 자동 갱신 주기를 다시 30초부터 시작 */
+    AUTO.lastMetaTs = S.scanTs; AUTO.lastTry = S.scanTs; AUTO.nextAt = S.scanTs + AUTO.periodMs;
+    S.liveTickTs = S.scanTs;
+    step('완료 — ' + kst(S.scanTs) + ' 기준', 100, '바이낸스 선물 ' + built.perps + '개 · 시총 ' + curRange().label + ' ' + bucketCount(okRecs) + '개' + (failN ? ' (실패 ' + failN + ')' : ''));
+    $('scanCard').classList.add('done');
+    saveScanCache();
+    renderAll();
+    updateAutoUI();
+  } catch (e) {
+    S.lastError = String((e && e.message) || e);
+    setScanErr('라이브 스캔 실패: ' + S.lastError);
+    $('scanDetail').textContent = S.snapshotMode ? '내장 스냅샷(실측 ' + (SEED.meta.measuredAtKst || '') + ')을 표시 중입니다.' : '이전 결과를 유지합니다. 자동 갱신을 기다리거나 맨 아래 데이터 출처 패널의 ‘↻ 지금 전체 새로고침’을 눌러보세요.';
+    renderBadges();
+  } finally {
+    S.scanning = false;
+    $('btnRefresh').classList.remove('busy');
+  }
+}
+
+function saveScanCache() {
+  try {
+    var lite = S.records.map(function (r) {
+      var o = {}; for (var k in r) { if (k.charAt(0) === '_') continue; o[k] = r[k]; } return o;
+    });
+    lsSet(LS.scan, { ts: S.scanTs, fx: S.fx, fxSrc: S.fxSrc, fxTs: S.fxTs, cgTs: S.cgTs, cgLive: S.cgLive, cpTs: S.cpTs, cpLive: S.cpLive, records: lite, thr: S.thr, range: S.range });
+  } catch (e) {}
+}
+
+/* v6: 시총 구간 6종 — [lo, hi) 원화 시총(원). v8 기본값은 100~200억(10B ≤ 시총 < 20B) */
+var MCAP_RANGES = [
+  { key: 'lt100',    label: '100억 미만',  lo: 0,     hi: 10e9  },
+  { key: '100_200',  label: '100~200억',   lo: 10e9,  hi: 20e9  },
+  { key: '200_300',  label: '200~300억',   lo: 20e9,  hi: 30e9  },
+  { key: '300_500',  label: '300~500억',   lo: 30e9,  hi: 50e9  },
+  { key: '500_1000', label: '500~1,000억', lo: 50e9,  hi: 100e9 },
+  { key: 'lt500',    label: '500억 미만',  lo: 0,     hi: 50e9  }
+];
+function rangeByKey(k) {
+  for (var i = 0; i < MCAP_RANGES.length; i++) if (MCAP_RANGES[i].key === k) return MCAP_RANGES[i];
+  return MCAP_RANGES[MCAP_RANGES.length - 1];
+}
+/* v8: 사용자가 직접 고른 시총 구간(bpr_range_v8)을 읽는다. 없거나 잘못된 값이면 null → 기본값 100~200억 유지 */
+function savedRangeKey() {
+  try {
+    var v = localStorage.getItem(LS.range);
+    for (var i = 0; i < MCAP_RANGES.length; i++) if (MCAP_RANGES[i].key === v) return v;
+  } catch (e) {}
+  return null;
+}
+function curRange() { return rangeByKey(S.range); }
+function inRange(r, rg) {
+  rg = rg || curRange();
+  var krw = (r.mcapUsd || 0) * S.fx;
+  return krw >= rg.lo && krw < rg.hi;
+}
+function bucketCount(recs) {
+  var rg = curRange(), n = 0;
+  for (var i = 0; i < recs.length; i++) { var r = recs[i]; if ((r.price > 0) && ((r.barsH || 0) >= 10) && inRange(r, rg)) n++; }
+  return n;
+}
+function periodName(h) { return h === '3d' ? '3일' : h === '7d' ? '7일' : '24시간'; }
+function probLabel() {
+  if (S.mode === 1) return '24h 내 +30% 추정';
+  return periodName(S.period) + ' 내 +30% 추정';
+}
+function cgLineText() {
+  if (S.snapshotMode) return '내장 스냅샷(실측 ' + (SEED.meta.measuredAtKst || '') + ')';
+  return (S.cgLive ? '실시간(' + kst(S.cgTs) + ')' : '스냅샷 ' + kst(S.cgTs));
+}
+
+/* v6: 시총 구간 변경. 상한(rg.hi)을 데이터 기준(S.thr)으로 삼아, 더 넓은 구간을 처음 고를 때만
+   새로 포함되는 후보의 캔들·거래량을 그때 추가로 받아온다. 좁아지는 방향은 이미 받아둔 캔들로 충분. */
+async function onRangeChange(key) {
+  var rg = rangeByKey(key);
+  if (rg.key === S.range) return;
+  var prevThr = S.thr;
+  S.range = rg.key;
+  S.thr = rg.hi;
+  try { localStorage.setItem(LS.range, rg.key); } catch (e) {}   // v8: 사용자가 고른 구간만 새 키에 저장
+  updateThrUI();
+  renderAll();
+  saveScanCache();
+  if (!S.scanning) {
+    var perpsN = S.base ? S.base.perps : (SEED.meta.perps || 0);
+    $('scanDetail').textContent = '바이낸스 선물 ' + perpsN + '개 · 시총 ' + rg.label + ' ' + bucketCount(S.records) + '개';
+  }
+  if (!S.base || S.snapshotMode) return; // 스냅샷은 전 코인 지표 내장
+  if (rg.hi <= prevThr) return;               // 좁히기 — 새로 받을 캔들 없음
+  var thrUsd = S.thr / S.fx;
+  var baseCands = S.base.recs.filter(function (r) { return r.mcapUsd > 0 && r.mcapUsd < thrUsd; });
+  var need = baseCands.filter(function (r) { return !S.kl[r.sym] && !S.klFail[r.sym]; });
+  if (!need.length) {
+    var added0 = 0;
+    baseCands.forEach(function (r) {
+      if (!S.recBySym[r.sym] && S.kl[r.sym] && applyMetrics(r, S.kl[r.sym])) { S.records.push(r); S.recBySym[r.sym] = r; added0++; }
+    });
+    if (added0) { saveScanCache(); renderAll(); }
+    return;
+  }
+  S.scanning = true;
+  S.bucketLoading = true;
+  renderList();
+  try {
+    step('시총 구간 데이터 불러오는 중… (0/' + need.length + ')', 20, '추가 캔들·거래량 분석 중');
+    await ensureKlines(need.map(function (r) { return r.sym; }), function (d, n) {
+      step('시총 구간 데이터 불러오는 중… (' + d + '/' + n + ')', 20 + 70 * d / n);
+    });
+    var failed = need.filter(function (r) { return !S.kl[r.sym] && S.klFail[r.sym]; });
+    if (failed.length) {
+      failed.forEach(function (r) { delete S.klFail[r.sym]; });
+      await ensureKlines(failed.map(function (r) { return r.sym; }), function (d, n) {
+        step('실패 ' + n + '개 재시도 중… (' + d + '/' + n + ')', 90 + 8 * d / n);
+      });
+    }
+    var added = 0;
+    baseCands.forEach(function (r) {
+      if (!S.recBySym[r.sym] && applyMetrics(r, S.kl[r.sym])) { S.records.push(r); S.recBySym[r.sym] = r; added++; }
+    });
+    step('완료', 100, '추가 ' + added + '개 코인 분석 · 시총 ' + rg.label + ' ' + bucketCount(S.records) + '개');
+    $('scanCard').classList.add('done');
+    saveScanCache();
+  } finally {
+    S.scanning = false;
+    S.bucketLoading = false;
+    renderAll();
+  }
+}
+
+/* ───────────────────────── v10: 상장폐지 위험도 참고 지표 ─────────────────────────
+   · RC.delistRisk(r, fx): 이미 받아온 실측치(거래대금·시총·낙폭·미유통·OI/시총·개발활동)만으로 계산
+   · riskFor(r): 위 결과 + 바이낸스 공식 상폐 공지 매칭(공지 제목·본문에 심볼이 직접 적힌 경우만)
+   · 공식 상폐 예고가 없는 종목에 '공식 태그'를 지어내지 않는다. 공지 API가 실패하면 확인 불가로 남긴다. */
+var DELIST_STOP = {
+  BINANCE: 1, WILL: 1, DELIST: 1, FUTURES: 1, MARGIN: 1, ALPHA: 1, LOANS: 1, LOAN: 1, SPOT: 1, TRADING: 1, PAIRS: 1,
+  REMOVE: 1, REMOVAL: 1, MULTIPLE: 1, CONTRACTS: 1, CONTRACT: 1, PERPETUAL: 1, USD: 1, USDT: 1, USDC: 1, USDM: 1,
+  NOTICE: 1, ANNOUNCEMENT: 1, UPDATE: 1, LISTING: 1, ON: 1, AND: 1, THE: 1, OF: 1, TO: 1, AT: 1, FOR: 1, IN: 1,
+  WITH: 1, VIA: 1, M: 1, S: 1, US: 1, UK: 1, EU: 1, API: 1, NEW: 1, NOT: 1, BE: 1, PAIR: 1, ASSETS: 1
+};
+function delistTypeOf(title) {
+  var t = String(title || '');
+  if (/Futures/i.test(t)) return 'futures';
+  if (/Margin/i.test(t)) return 'margin';
+  if (/Alpha/i.test(t)) return 'alpha';
+  if (/Spot|Trading Pairs|Removal/i.test(t)) return 'spot';
+  return 'other';
+}
+function delistTypeLabel(type) {
+  return type === 'futures' ? '선물' : (type === 'spot' ? '현물' : (type === 'margin' ? '마진' : (type === 'alpha' ? '알파' : '공지')));
+}
+/* 제목의 대문자 토큰(심볼) 추출 — 날짜 숫자·영어 일반 단어는 제외, XXXUSDT는 XXX로 */
+function delistTokensFromTitle(title) {
+  var out = {}, s = String(title || ''), m;
+  var re = /[A-Z0-9]{2,20}/g;
+  while ((m = re.exec(s))) {
+    var tok = m[0];
+    if (DELIST_STOP[tok]) continue;
+    var base = tok.replace(/(USDT|USDC)$/, '');
+    if (base.length >= 1 && base.length <= 15 && !DELIST_STOP[base] && !/^\d+$/.test(base)) out[base] = 1;
+  }
+  return Object.keys(out);
+}
+/* 공지 본문에서 'XXXUSDT'·'XXXUSDC' 형태로 직접 적힌 심볼만 추출 (본문의 일반 영단어 오탐 방지) */
+function delistTokensFromBody(text) {
+  var out = {}, s = String(text || ''), m;
+  var re = /\b([A-Z0-9]{2,15})(?:USDT|USDC)\b/g;
+  while ((m = re.exec(s))) {
+    var base = m[1];
+    if (DELIST_STOP[base] || /^\d+$/.test(base)) continue;
+    out[base] = 1;
+  }
+  return Object.keys(out);
+}
+function delistBodyText(bodyJson) {
+  try {
+    var node = (typeof bodyJson === 'string') ? JSON.parse(bodyJson) : bodyJson;
+    var out = [];
+    (function walk(n) {
+      if (!n || typeof n !== 'object') return;
+      if (n.node === 'text' && n.text) out.push(n.text);
+      var ch = n.child || [];
+      for (var i = 0; i < ch.length; i++) walk(ch[i]);
+    })(node);
+    return out.join(' ');
+  } catch (e) { return ''; }
+}
+function delistRebuildIndex() {
+  var by = {};
+  for (var i = 0; i < DELIST.articles.length; i++) {
+    var a = DELIST.articles[i];
+    for (var j = 0; j < a.tokens.length; j++) {
+      var t = a.tokens[j];
+      (by[t] = by[t] || []).push(a);
+    }
+  }
+  DELIST.bySym = by;
+  DELIST.count = DELIST.articles.length;
+}
+function restoreDelistCache() {
+  var c = lsGet(LS.delist, null);
+  if (c && c.articles && c.articles.length) {
+    DELIST.articles = c.articles; DELIST.ts = c.ts || 0;
+    delistRebuildIndex(); DELIST.loaded = true;
+    DELIST.stale = (Date.now() - (c.ts || 0)) > TTL.delist;
+    return true;
+  }
+  return false;
+}
+function delistMatches(r) {
+  if (!DELIST.loaded || !r) return [];
+  var keys = [];
+  var b = String(r.base || r.sym || '').toUpperCase().replace(/USDT$/, '');
+  if (b) keys.push(b);
+  var b2 = b.replace(/^(1000000|1000)/, '');
+  if (b2 && keys.indexOf(b2) < 0) keys.push(b2);
+  var out = [];
+  for (var i = 0; i < keys.length; i++) {
+    var arr = DELIST.bySym[keys[i]] || [];
+    for (var j = 0; j < arr.length; j++) if (out.indexOf(arr[j]) < 0) out.push(arr[j]);
+  }
+  out.sort(function (a, b) { return (a.date || '') < (b.date || '') ? 1 : -1; });
+  return out;
+}
+async function loadDelistNotices(force) {
+  if (DELIST.loading) return false;
+  if (!force && DELIST.loaded && !DELIST.stale && (Date.now() - DELIST.ts) < TTL.delist) return true;
+  DELIST.loading = true; DELIST.tried = true;
+  try {
+    var r = await fetchJSON(CFG.BN_DELIST_ANN, 9000);
+    var arts = (r.ok && r.data && r.data.data && Array.isArray(r.data.data.articles)) ? r.data.data.articles : null;
+    if (!arts) { DELIST.err = String(r.status || r.error || 'fail'); DELIST.loading = false; return false; }
+    var out = [], detailN = 0;
+    for (var i = 0; i < arts.length && i < 20; i++) {
+      var a = arts[i]; if (!a || !a.code || !a.title) continue;
+      var type = delistTypeOf(a.title);
+      if (type === 'alpha') continue;   // Binance Alpha 제거 공지는 선물 상폐와 무관해 제외
+      var dm = /(\d{4}-\d{2}-\d{2})/.exec(a.title);
+      var rec = { code: a.code, title: a.title, type: type, date: dm ? dm[1] : '', tokens: delistTokensFromTitle(a.title), url: CFG.BN_ANN_WEB(a.code) };
+      /* 제목에 종목이 없는 'Binance Futures Will Delist Multiple ...' 공지는 본문에서 실제 심볼을 읽는다 */
+      if (type === 'futures' && rec.tokens.length === 0 && detailN < 3) {
+        detailN++;
+        try {
+          var dr = await fetchJSON(CFG.BN_DELIST_DETAIL(a.code), 7000);
+          if (dr.ok && dr.data && dr.data.data) {
+            var dd = dr.data.data;
+            if (dd.publishDate) {
+              var dt = new Date(dd.publishDate + 9 * 3600e3);
+              rec.date = dt.getUTCFullYear() + '-' + pad2(dt.getUTCMonth() + 1) + '-' + pad2(dt.getUTCDate());
+            }
+            var bTokens = delistTokensFromBody(delistBodyText(dd.body || dd.contentJson));
+            for (var bi = 0; bi < bTokens.length; bi++) if (rec.tokens.indexOf(bTokens[bi]) < 0) rec.tokens.push(bTokens[bi]);
+          }
+        } catch (e2) {}
+      }
+      out.push(rec);
+    }
+    if (!out.length) { DELIST.err = 'empty'; DELIST.loading = false; return false; }
+    DELIST.articles = out; DELIST.ts = Date.now(); DELIST.err = ''; DELIST.stale = false; DELIST.loaded = true;
+    delistRebuildIndex();
+    lsSet(LS.delist, { ts: DELIST.ts, articles: out });
+    DELIST.loading = false;
+    onDelistLoaded();
+    return true;
+  } catch (e) {
+    DELIST.err = String((e && e.message) || e);
+    DELIST.loading = false;
+    return false;
+  }
+}
+function onDelistLoaded() {
+  try { renderList(); } catch (e) {}
+  if (modalSym && modalView === 'detail') {
+    var r = S.recBySym[modalSym];
+    var box = $('mRiskBox');
+    if (r && box) box.innerHTML = riskDetailHtml(r);
+  }
+}
+/* 카드·상세 공용: RC.delistRisk(실측 합성) + 공식 공지 매칭(매칭된 경우에만 위험도 하한 80%·높음) */
+function riskFor(r) {
+  var rk = RC.delistRisk(r, S.fx);
+  var offs = delistMatches(r);
+  rk.official = offs;
+  if (offs.length) {
+    rk.pct = Math.max(rk.pct, 80);
+    var t = RC.delistTier(rk.pct);
+    rk.tier = t.key; rk.tierLabel = t.label; rk.color = t.color;
+    rk.factors = rk.factors.concat([{ key: 'official', label: '📢 공식 상폐 공지', score: 1, weight: 0, value: offs.length + '건 매칭', official: true }]);
+  }
+  return rk;
+}
+function riskPillHtml(r) {
+  var rk = riskFor(r);
+  var offi = (rk.official && rk.official.length) ? '📢' : '';
+  var lbl = '상폐 위험 ' + rk.pct + '% · ' + rk.tierLabel + (offi ? ' · 바이낸스 공식 상폐 공지 있음' : '') + ' (참고 지표, 공식 상폐 예고 아님)';
+  return '<div class="riskBox ' + rk.tier + (offi ? ' offi' : '') + '" role="img" aria-label="' + esc(lbl) + '" title="' + esc(lbl) + '">' +
+    '<span class="rkT">상폐 위험</span><span class="rkV">' + rk.pct + '%</span><span class="rkS">' + rk.tierLabel + (offi ? ' ' + offi : '') + '</span></div>';
+}
+function officialNoticeHtml(r, rk) {
+  var offs = rk.official || [];
+  if (offs.length) {
+    var h = '<div style="font-weight:800;color:#ffb3bd;margin-bottom:4px">📢 바이낸스 공식 상폐 공지에 이 종목이 언급됨</div><div class="offList">';
+    offs.forEach(function (a) {
+      h += '<div class="offItem"><a class="offLink" target="_blank" rel="noopener noreferrer" href="' + esc(a.url) + '">' + esc(a.title) + ' ↗</a>' +
+        '<div class="offMeta">' + (a.date ? esc(a.date) + ' · ' : '') + delistTypeLabel(a.type) + ' 공지</div></div>';
+    });
+    return h + '</div><div class="offNote">공지 제목·본문에 심볼이 직접 적힌 공지만 매칭했습니다. 원문을 눌러 정확한 일정·대상을 확인하세요.</div>';
+  }
+  if (DELIST.loading) return '📢 바이낸스 공식 상폐 공지 목록 확인 중…';
+  if (DELIST.loaded) {
+    return '📢 최근 바이낸스 상폐 공지 ' + DELIST.count + '건(공개 목록, ' + kst(DELIST.ts) + ' KST 기준' + (DELIST.stale ? ' · 저장값' : '') + ')에서 이 종목 언급은 확인되지 않았습니다.' +
+      '<div class="offNote">공식 공지 목록에 없다고 상폐 가능성이 0%인 것은 아닙니다.</div>';
+  }
+  return '📢 바이낸스 공식 상폐 공지 목록을 불러오지 못했습니다' + (DELIST.err ? ' (' + esc(DELIST.err) + ')' : '') + '. 아래 링크에서 직접 확인하세요.';
+}
+function riskDetailHtml(r) {
+  var rk = riskFor(r);
+  var h = '';
+  h += '<div class="riskHead"><div class="riskBig" id="mRiskPct" style="color:' + rk.color + '">' + rk.pct + '<small>%</small></div>' +
+    '<div class="riskHeadR"><span class="riskBadge ' + rk.tier + '" id="mRiskTier">' + rk.tierLabel + '</span>' +
+    '<div class="riskSub">거래대금·시총·낙폭·미유통·미결제약정·개발활동을 합성한 참고 위험도 (0~95%)</div></div></div>';
+  h += '<div class="rklist">';
+  rk.factors.forEach(function (f) {
+    var v = Math.max(0, Math.min(100, Math.round(f.score * 100)));
+    var col = f.official ? '#f87171' : (v >= 66 ? '#f87171' : (v >= 38 ? '#fbbf24' : '#34d399'));
+    h += '<div class="rkrow' + (f.official ? ' offi' : '') + '">' +
+      '<div class="rkhead"><span class="rkl">' + esc(f.label) + (f.weight > 0 ? '<small>가중 ' + Math.round(f.weight * 100) + '%</small>' : '') + '</span>' +
+      '<span class="rkv">' + esc(f.value) + '</span></div>' +
+      '<div class="rktrack"><i style="width:' + Math.max(4, v) + '%;background:' + col + '"></i></div></div>';
+  });
+  h += '</div>';
+  h += '<div class="cgBox" id="mRiskOffi" style="margin-top:8px">' + officialNoticeHtml(r, rk) + '</div>';
+  h += '<div class="cgBox riskDisc" style="margin-top:8px">⚠️ 바이낸스 공식 상폐 예고가 아닌, 거래대금·시총·낙폭·미유통 비율 기반의 참고용 위험 지표입니다.</div>';
+  h += '<div class="linkrow"><a class="alink riskLink" target="_blank" rel="noopener noreferrer" href="' + CFG.BN_DELIST_WEB + '">📢 바이낸스 공식 공지(상폐) ↗</a></div>';
+  return h;
+}
+
+/* ───────────────────────── 렌더 ───────────────────────── */
+function curHorizon() { return (S.mode === 2) ? S.period : '24h'; }
+function currentRanking() {
+  var rg = curRange();
+  /* v6: 먼저 상한(S.thr=구간 상한) 미만으로 점수·정렬한 뒤, 활성 시총 구간 [lo, hi) 안의 코인만 남긴다.
+     30초 자동 갱신으로 시총이 다시 계산된 뒤에도 이 필터가 매번 다시 적용된다. */
+  var all = RC.rank(S.records, S.mode, S.period, S.thr, S.fx).filter(function (x) { return inRange(x.rec, rg); });
+  var fr = RC.filterRanked(all, S.filter, curHorizon());
+  S.rankedAll = all;
+  S.rankedExcluded = fr.excluded;
+  S.ranked = fr.list;        // v2: 필터 후 남은 후보로 상위 10개를 다시 1~10위로 채운다
+  return fr.list;
+}
+
+function updateThrUI() {
+  var rg = curRange();
+  $('thrLabel').textContent = rg.label;
+  var chips = document.querySelectorAll('#thrChips .tchip');
+  for (var i = 0; i < chips.length; i++) chips[i].classList.toggle('active', chips[i].dataset.range === rg.key);
+  $('periodTabs').hidden = (S.mode !== 2);
+  var tabs = document.querySelectorAll('#modeTabs .tab');
+  for (var j = 0; j < tabs.length; j++) tabs[j].classList.toggle('active', Number(tabs[j].dataset.mode) === S.mode);
+  var pt = document.querySelectorAll('#periodTabs .tab');
+  for (var k = 0; k < pt.length; k++) pt[k].classList.toggle('active', pt[k].dataset.h === S.period);
+  var fc = document.querySelectorAll('#filtChips .fchip');
+  for (var m = 0; m < fc.length; m++) fc[m].classList.toggle('active', fc[m].dataset.filt === S.filter);
+}
+
+function renderStatus() {
+  var ts = S.snapshotMode ? (SEED.meta.measuredAt || 0) : S.scanTs;
+  $('lastUpd').innerHTML = S.snapshotMode
+    ? '스냅샷 실측: <b>' + esc(SEED.meta.measuredAtKst || '—') + '</b>'
+    : '마지막 갱신: <b>' + kst(ts) + '</b>';
+  var rg = curRange();
+  var nUnder = bucketCount(S.records);
+  var perps = S.base ? S.base.perps : (SEED.meta.perps || 0);
+  $('countInfo').innerHTML = '선물 ' + perps + '개 → <b>' + rg.label + ' ' + nUnder + '개</b>';
+  var fxTxt;
+  if (S.fxSrc === 'live') fxTxt = '환율 <b>' + Math.round(S.fx).toLocaleString() + '원</b>/$(실시간)';
+  else if (S.fxSrc === 'seed') fxTxt = '환율 <b>' + Math.round(S.fx).toLocaleString() + '원</b>/$(스냅샷 환율)';
+  else if (S.fxSrc === 'default') fxTxt = '환율 <b>' + Math.round(S.fx).toLocaleString() + '원</b>/$(기본 환율)';
+  else fxTxt = '환율 <b>' + Math.round(S.fx).toLocaleString() + '원</b>/$(최근 저장값)';
+  $('fxInfo').innerHTML = fxTxt;
+  $('fxInfo').classList.toggle('warn', S.fxSrc !== 'live');
+}
+
+function renderBadges() {
+  var b = [];
+  if (S.snapshotMode) {
+    b.push('<span class="bdg snap">내장 스냅샷 실측 ' + esc(SEED.meta.measuredAtKst || '') + '</span>');
+  } else {
+    b.push('<span class="bdg live">Binance 실시간 ' + kst(S.scanTs) + '</span>');
+    b.push(S.cpLive ? '<span class="bdg live">CoinPaprika 실시간</span>' : '<span class="bdg snap">CoinPaprika 저장값</span>');
+    b.push(S.cgLive ? '<span class="bdg live">CoinGecko 실시간</span>' : '<span class="bdg snap">CoinGecko 스냅샷 ' + kst(S.cgTs) + '</span>');
+    b.push(S.fxSrc === 'live' ? '<span class="bdg live">환율 실시간</span>' : '<span class="bdg snap">기본 환율</span>');
+  }
+  $('srcBadge').innerHTML = b.join('');
+}
+
+function barsHtml(parts, mode, horizon) {
+  var keys = (mode === 1) ? RC.PART_KEYS1 : RC.PART_KEYS2;
+  var W = (mode === 1) ? RC.W_MODE1 : (RC.W_MODE2[horizon] || RC.W_MODE2['24h']);
+  var html = '<div class="bars">';
+  keys.forEach(function (k) {
+    var v = Math.round((parts[k] || 0) * 100);
+    var cls = v >= 70 ? 'g' : (v >= 45 ? 'y' : 'd');
+    html += '<div class="brow"><span class="bl">' + RC.PART_LABELS[k] + '</span>' +
+      '<span class="btrack"><i class="' + cls + '" style="width:' + Math.max(0, Math.min(100, v)) + '%"></i></span>' +
+      '<span class="bv">' + v + '</span>' + (mode === 2 ? '<span class="bw">×' + Math.round((W[k] || 0) * 100) + '%</span>' : '') + '</div>';
+  });
+  return html + '</div>';
+}
+
+function overheatBadges(r) {
+  var out = [];
+  if ((r.chg24 || 0) >= 0.15) out.push('24h 과열 +' + ((r.chg24 || 0) * 100).toFixed(1) + '%');
+  if (S.mode === 2 && S.period === '3d' && r.r3d != null && r.r3d >= 0.30) out.push('3일 과열 +' + (r.r3d * 100).toFixed(1) + '%');
+  if (S.mode === 2 && S.period === '7d' && r.r7d != null && r.r7d >= 0.50) out.push('7일 과열 +' + (r.r7d * 100).toFixed(1) + '%');
+  if (!out.length) return '';
+  return '<div class="obline">' + out.map(function (x) { return '<span class="ob">🔥 ' + esc(x) + '</span>'; }).join('') + '</div>';
+}
+
+/* ── v4: 카드 원형 도넛 게이지 (유통 청록 #22d3ee · 미유통 호박 #f59e0b) ──
+   100px 원 안에 "유통 XX%"(청록) · "미유통 YY%"(호박)를 딱 한 번만 표시한다(중복 범례 없음).
+   RC.supplyInfo의 circPct / nonCircPct를 그대로 써서 상세 모달 숫자와 항상 같게 유지한다.
+   100%·0%처럼 정확히 떨어지면 소수점 없이(유통 100% / 미유통 0%), 아니면 소수 1자리.
+   공급량 자료 없음·불일치(sup 없음) → 회색 점선 원에 "? 미제공" (0%·100% 지어내지 않음). */
+function pct1(v) { return (v * 100).toFixed(1) + '%'; }
+function pctTxt(v) {
+  var n = v * 100;
+  if (n <= 0) return '0%';
+  if (n >= 100) return '100%';
+  return n.toFixed(1) + '%';
+}
+function donutHtml(sup) {
+  var R = 45, C = 2 * Math.PI * R, CX = 50, CY = 50;
+  if (!sup || sup.mismatch) {
+    return '<span class="donutWrap unknown"><svg class="donut" viewBox="0 0 100 100" width="100" height="100" aria-hidden="true">' +
+      '<circle class="dTrack" cx="' + CX + '" cy="' + CY + '" r="' + R + '"/></svg>' +
+      '<span class="donutTxt"><b>?</b><span>미제공</span></span></span>';
+  }
+  var circPct = Math.max(0, Math.min(1, sup.circPct));
+  var uncPct = 1 - circPct;
+  var cLen = C * circPct, uLen = C * uncPct;
+  var rot = 'transform="rotate(-90 50 50)"';
+  var ct = '유통 ' + pctTxt(circPct), ut = '미유통 ' + pctTxt(uncPct);
+  var svg = '<svg class="donut" viewBox="0 0 100 100" width="100" height="100" role="img" aria-label="' + esc(ct + ', ' + ut) + '">' +
+    '<circle class="dTrack" cx="' + CX + '" cy="' + CY + '" r="' + R + '"/>' +
+    (cLen > 0 ? '<circle class="dCirc" cx="' + CX + '" cy="' + CY + '" r="' + R + '" stroke-dasharray="' + cLen.toFixed(2) + ' ' + C.toFixed(2) + '" ' + rot + '/>' : '') +
+    (uLen > 0 ? '<circle class="dUnc" cx="' + CX + '" cy="' + CY + '" r="' + R + '" stroke-dasharray="' + uLen.toFixed(2) + ' ' + C.toFixed(2) + '" stroke-dashoffset="' + (-cLen).toFixed(2) + '" ' + rot + '/>' : '') +
+    '</svg>';
+  return '<span class="donutWrap' + (uncPct <= 0 ? ' zero' : '') + '">' + svg +
+    '<span class="donutTxt">' +
+      '<span class="dRow circ' + (ct.length >= 10 ? ' long' : '') + '">' + esc(ct) + '</span>' +
+      '<span class="dRow unc' + (ut.length >= 10 ? ' long' : '') + '">' + esc(ut) + '</span>' +
+    '</span></span>';
+}
+/* v5: 도넛 전체가 탭 버튼(100×100 ≥ 44px) — 탭하면 락업·언락 일정 시트로 직행, 카드 클릭은 상세 모달 */
+function donutBtnHtml(sym, sup) {
+  return '<button type="button" class="donutBtn" data-unlock-sym="' + esc(sym) + '" aria-label="' + esc(shortSym(sym)) + ' 락업·언락 일정 보기" title="락업·언락 일정 보기">' +
+    donutHtml(sup) + '<span class="donutCue" aria-hidden="true">일정 ›</span></button>';
+}
+function lockRowHtml(r) {
+  var sup = RC.supplyInfo(r, S.fx);
+  if (!sup || sup.mismatch) {
+    var why = sup ? '유통량>최대발행량 데이터 불일치' : '공급량 데이터 없음';
+    return '<div class="lockrow">' + donutBtnHtml(r.sym, null) +
+      '<div class="lockInfo"><div class="locknone">락업·미유통 정보 없음<small>' + why + '</small></div>' +
+      '<button type="button" class="unlockCue" data-unlock-sym="' + esc(r.sym) + '">일정 ›</button></div></div>';
+  }
+  var np = sup.nonCircPct;
+  var amt = (np > 0 && sup.nonCircKrw > 0) ? ('미유통 약 ' + fmtEok(sup.nonCircKrw)) : (np > 0 ? '미유통 ' + fmtQty(sup.nonCirc) + ' 개' : '미유통 없음');
+  var meta = (sup.basis === 'max' ? '최대발행량' : '총발행량') + ' ' + fmtQty(sup.upper) + ' 개 기준' + (sup.mult > 1 ? ' · 기초 토큰 환산' : '');
+  return '<div class="lockrow">' + donutBtnHtml(r.sym, sup) +
+    '<div class="lockInfo">' +
+      '<div class="lockAmt' + (np <= 0 ? ' zero' : '') + '">' + esc(amt) + (np <= 0 ? '<span class="doneChip">✓ 완전 유통</span>' : '') + '</div>' +
+      '<div class="lockMeta">' + meta + '<button type="button" class="unlockCue" data-unlock-sym="' + esc(r.sym) + '">일정 ›</button></div>' +
+    '</div></div>';
+}
+
+/* ── v6: 카드 24h · 3일 · 7일 등락률 ──
+   24h = 바이낸스 24h 티커 priceChangePercent (r.chg24)
+   3일 = 72시간 전 1h 캔들 종가 대비 현재가 (r.chg3d, 30초 틱마다 현재가로 재계산)
+   7일 = 168시간 전 1h 캔들 종가 대비 현재가 (r.chg7d)
+   상장 이력이 부족해 기준 종가가 없으면 null → 회색 '—' (지어내지 않음). 내장 스냅샷은 실측 r3d/r7d 로 대체. */
+function chgVal(r, which) {
+  if (which === '24h') return (r.chg24 != null && isFinite(r.chg24)) ? r.chg24 : null;
+  if (which === '3d') {
+    if (r.chg3d != null && isFinite(r.chg3d)) return r.chg3d;
+    if (r._snap && r.r3d != null && isFinite(r.r3d)) return r.r3d;
+    return null;
+  }
+  if (which === '7d') {
+    if (r.chg7d != null && isFinite(r.chg7d)) return r.chg7d;
+    if (r._snap && r.r7d != null && isFinite(r.r7d)) return r.r7d;
+    return null;
+  }
+  return null;
+}
+function chgTxt(v) {
+  if (v == null) return '—';
+  var n = v * 100;
+  if (Math.abs(n) < 0.05) n = 0;
+  return (n > 0 ? '+' : '') + n.toFixed(1) + '%';
+}
+function chgPillHtml(label, v, attr) {
+  if (v == null) return '<span class="p3 na"' + (attr || '') + '><em>' + label + '</em><b>—</b></span>';
+  var n = v * 100; if (Math.abs(n) < 0.05) n = 0;
+  var cls = n > 0 ? 'up' : (n < 0 ? 'down' : 'flat');
+  return '<span class="p3 ' + cls + '"' + (attr || '') + '><em>' + label + '</em><b>' + chgTxt(v) + '</b></span>';
+}
+function chgStripHtml(r) {
+  return '<div class="chgstrip" aria-label="24h·3일·7일 등락률">' +
+    chgPillHtml('24h', chgVal(r, '24h'), ' data-p="24h"') +
+    chgPillHtml('3일', chgVal(r, '3d'), ' data-p="3d"') +
+    chgPillHtml('7일', chgVal(r, '7d'), ' data-p="7d"') + '</div>';
+}
+function perfHtml(r) {
+  function one(v) {
+    if (v == null) return '<span style="color:#7b8dab">—</span>';
+    return '<span class="' + (v >= 0 ? 'good' : 'bad') + '">' + chgTxt(v) + '</span>';
+  }
+  return one(chgVal(r, '24h')) + ' / ' + one(chgVal(r, '3d')) + ' / ' + one(chgVal(r, '7d')) +
+    '<br><span style="font-size:11px;color:#7b8dab">24h / 3일 / 7일</span>';
+}
+
+function cardHtml(item, idx) {
+  var r = item.rec, i = idx + 1;
+  var reasons = RC.reasons(r, S.mode, S.period).slice(0, S.mode === 1 ? 4 : 3);
+  var bars = (S.mode === 2) ? barsHtml(item.parts, 2, S.period) : '';
+  var hasSpark = !!(S.kl[r.sym] || (SEED.sparks && SEED.sparks[r.sym]));
+  return '<article class="card' + (i === 1 ? ' top1' : '') + '" data-sym="' + esc(r.sym) + '">' +
+    '<div class="chead">' +
+      '<div class="rank ' + (i <= 3 ? 'r' + i : '') + '">' + i + '</div>' +
+      '<div class="ident">' +
+        '<div class="symline"><span class="sym">' + esc(shortSym(r.sym)) + '</span><span class="nm">' + esc(r.name || '') + '</span></div>' +
+        '<div class="pxline"><span class="px">$' + fmtPrice(r.price) + '</span>' +
+          '<span class="mc">시총 ' + fmtKrw(r.mcapUsd, S.fx) + '</span></div>' +
+      '</div>' +
+      '<div class="topMetrics">' +
+        '<div class="probBox"><div class="prob">' + item.prob.toFixed(1) + '<small>%</small></div>' +
+          '<div class="probLbl">' + esc(probLabel()) + '</div></div>' +
+        riskPillHtml(r) +
+      '</div>' +
+    '</div>' +
+    overheatBadges(r) +
+    lockRowHtml(r) +
+    '<div class="chartWrap"><canvas class="spark" data-sym="' + esc(r.sym) + '"></canvas>' +
+      '<span class="chartTag">' + (S.kl[r.sym] ? '1h 캔들 · 48h' : (hasSpark ? '종가 추이 · 48h' : '차트 없음')) + '</span></div>' +
+    chgStripHtml(r) +
+    '<div class="rcs">' + reasons.map(function (x) { return '<span class="rc">' + esc(x) + '</span>'; }).join('') + '</div>' +
+    bars +
+  '</article>';
+}
+
+function renderFiltNote() {
+  var el = $('filtNote');
+  if (!el) return;
+  var rg = curRange();
+  var total = S.rankedAll.length, kept = S.ranked.length, ex = S.rankedExcluded;
+  var bkt = '<b>' + rg.label + ' 구간 ' + total + '개</b>';
+  var html;
+  if (S.filter === 'all') {
+    var hot = 0;
+    for (var i = 0; i < S.ranked.length; i++) if ((S.ranked[i].rec.chg24 || 0) >= 0.15) hot++;
+    html = bkt + ' 중 상위 10개 · <b>전체</b> · 24h +15% 이상 과열 <span class="exc">' + hot + '개 포함</span>';
+  } else {
+    var f = RC.FILTERS[S.filter] || RC.FILTERS.entry;
+    html = bkt + ' 중 상위 10개 · <b>' + f.label + '</b> 기준(' + RC.filterText(S.filter, curHorizon()) + ') — <span class="exc">급등 과열 제외 ' + ex.length + '개</span> · 남은 후보 ' + kept + '개';
+    if (ex.length) {
+      var samples = ex.slice(0, 3).map(function (x) {
+        var r = x.item.rec;
+        var lbl = x.why === '24h' ? '24h ' : (x.why === '3d' ? '3일 ' : '7일 ');
+        var v = x.val * 100;
+        return shortSym(r.sym) + '(' + lbl + (v >= 0 ? '+' : '') + v.toFixed(1) + '%)';
+      });
+      html += '<br>제외 예: ' + esc(samples.join(', ')) + (ex.length > 3 ? ' 외 ' + (ex.length - 3) + '개' : '');
+    }
+  }
+  el.innerHTML = html;
+}
+
+function renderList() {
+  var list = currentRanking();
+  renderFiltNote();
+  var top = list.slice(0, 10);
+  var el = $('list');
+  if (!top.length) {
+    el.innerHTML = '';
+    $('emptyCard').hidden = false;
+    $('emptyCard').textContent = S.bucketLoading
+      ? '이 시총 구간의 코인 데이터를 불러오는 중… 잠시만 기다려 주세요.'
+      : '조건에 맞는 코인이 없습니다. 시총 구간을 바꾸거나 자동 갱신을 기다려 보세요.';
+    return;
+  }
+  $('emptyCard').hidden = true;
+  el.innerHTML = top.map(cardHtml).join('');
+  drawAllSparks();
+}
+
+function renderAll() {
+  updateThrUI();
+  renderStatus();
+  renderBadges();
+  renderList();
+  renderSrcBody();
+}
+
+/* ── 차트 ── */
+function sparkData(sym, maxBars) {
+  var kl = S.kl[sym];
+  if (kl && kl.h) {
+    var H = RC.parseK(kl.h);
+    var arr = H.slice(-(maxBars || 48)).map(function (x) { return { o: x.o, h: x.h, l: x.l, c: x.c }; });
+    if (arr.length) return { type: 'candle', bars: arr };
+  }
+  if (SEED.sparks && SEED.sparks[sym]) return { type: 'line', closes: SEED.sparks[sym].slice(-(maxBars || 48)) };
+  return null;
+}
+
+function drawChart(canvas, data, opt) {
+  opt = opt || {};
+  var dpr = Math.min(3, window.devicePixelRatio || 1);
+  var cw = canvas.clientWidth || 330, ch = canvas.clientHeight || 58;
+  canvas.width = Math.round(cw * dpr); canvas.height = Math.round(ch * dpr);
+  var ctx = canvas.getContext('2d');
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  ctx.clearRect(0, 0, cw, ch);
+  if (!data) {
+    ctx.fillStyle = '#5d7090'; ctx.font = '12px sans-serif'; ctx.textAlign = 'center';
+    ctx.fillText('차트는 라이브 스캔에서 표시', cw / 2, ch / 2 + 4);
+    return;
+  }
+  var pad = 4, W = cw - pad * 2, Hh = ch - pad * 2;
+  var lo = Infinity, hi = -Infinity, i;
+  if (data.type === 'candle') {
+    data.bars.forEach(function (b) { if (b.l < lo) lo = b.l; if (b.h > hi) hi = b.h; });
+  } else {
+    data.closes.forEach(function (c) { if (c < lo) lo = c; if (c > hi) hi = c; });
+  }
+  if (!(hi > lo)) { hi = lo * 1.01 + 1e-9; lo = lo * 0.99; }
+  var y = function (v) { return pad + Hh - (v - lo) / (hi - lo) * Hh; };
+  if (data.type === 'candle') {
+    var n = data.bars.length, step = W / n, bw = Math.max(1.5, step * 0.62);
+    data.bars.forEach(function (b, idx) {
+      var x = pad + idx * step + step / 2;
+      var up = b.c >= b.o;
+      ctx.strokeStyle = up ? '#34e08a' : '#ff6474';
+      ctx.fillStyle = up ? '#34e08a' : '#ff6474';
+      ctx.lineWidth = 1;
+      ctx.beginPath(); ctx.moveTo(x, y(b.h)); ctx.lineTo(x, y(b.l)); ctx.stroke();
+      var yo = y(b.o), yc = y(b.c);
+      var top = Math.min(yo, yc), hh = Math.max(1, Math.abs(yc - yo));
+      ctx.fillRect(x - bw / 2, top, bw, hh);
+    });
+  } else {
+    var cl = data.closes, m = cl.length; if (m < 2) return;
+    var up2 = cl[m - 1] >= cl[0];
+    ctx.strokeStyle = up2 ? '#34e08a' : '#ff6474';
+    ctx.lineWidth = 1.8;
+    ctx.beginPath();
+    cl.forEach(function (v, idx) {
+      var x = pad + idx / (m - 1) * W, yy = y(v);
+      if (idx === 0) ctx.moveTo(x, yy); else ctx.lineTo(x, yy);
+    });
+    ctx.stroke();
+    // 마지막 점
+    ctx.fillStyle = up2 ? '#34e08a' : '#ff6474';
+    ctx.beginPath(); ctx.arc(pad + W, y(cl[m - 1]), 2.4, 0, Math.PI * 2); ctx.fill();
+  }
+}
+function drawAllSparks() {
+  var cs = document.querySelectorAll('canvas.spark');
+  for (var i = 0; i < cs.length; i++) {
+    var sym = cs[i].getAttribute('data-sym');
+    drawChart(cs[i], sparkData(sym, 48));
+  }
+}
+
+/* ── 출처/한계 본문 ── */
+function renderSrcBody() {
+  var m = SEED.meta || {};
+  var cgLine = cgLineText();
+  $('srcBody').innerHTML = '<ul>' +
+    '<li><b>라이브</b> — Binance 선물: 상장 목록(exchangeInfo), 현재가·24h 변동·거래대금(ticker/24hr), 1시간 캔들 180개(최대 7.5일)·1일 캔들 60개(추세·RSI·이평·볼린저·변동성·거래량·3일/7일 등락률), 펀딩비(premiumIndex), 미결제약정 24h 변화(openInterestHist). CoinPaprika: 시총·공급량(total_supply·max_supply)·거래대금 변화·기간별 등락. CoinGecko: 시총·FDV·유통·총·최대발행량. 환율: open.er-api.com(실패 시 최근/기본 환율 표시).</li>' +
+    '<li><b>CoinGecko</b> — ' + cgLine + '. markets 상위 3,000종의 코인 id·FDV·유통량 매칭에 사용. CoinGecko 무료 API는 이 환경에서 <b>분당 2회</b>로 제한되어 30분 캐시로만 갱신하고 실패하면 스냅샷을 유지합니다. 코인 상세(감정투표·관심목록)는 상세 화면의 버튼으로 1건씩 조회합니다.</li>' +
+    '<li><b>제한·미연동</b> — CoinMarketCap(유료 키 필요), X(트위터) 실시간 전체 수집(무료 브라우저 불가 · CoinPaprika 트위터 API 빈 응답), CoinGecko developer_data/community_data(이 API 응답에 미포함). 개발자 활동은 CoinPaprika 오픈소스 정보 + GitHub 공개 API(상위 후보만 · 무인증 시간당 60회 한도)로 대체했습니다. 관심도는 바이낸스 거래건수·거래대금 변화로 대용합니다.</li>' +
+    '<li><b>초입 필터(v2)</b> — <b>초입만</b>(기본 ON): 24h +15% 미만. 3일 탭은 3일 +30% 미만, 7일 탭은 7일 +50% 미만도 과열로 제외합니다. <b>바닥권</b>: 24h +5% 미만(3일 +10%, 7일 +20% 미만). <b>전체</b>: 필터 없음. 모드 1·2 모두 같은 필터를 적용하고 제외 후 남은 후보로 상위 10개를 다시 1~10위로 채웁니다. 카드의 🔥 배지는 24h +15%·(3일 탭) 3일 +30%·(7일 탭) 7일 +50% 이상을 표시합니다.</li>' +
+    '<li><b>락업·미유통(v2)</b> — 공급량은 CoinGecko markets의 circulating_supply·total_supply·max_supply·market_cap·fully_diluted_valuation과 CoinPaprika의 total_supply·max_supply에서 계산합니다. <b>미유통 = 최대발행량(없으면 총발행량) − 유통량</b>. 락업 해제 대기·장기 미발행·스테이킹 물량이 섞여 있어 전부 곧 풀린다는 뜻이 아닙니다. 공급량 자료가 없으면 “미유통 정보 없음”으로 표시합니다. 1000X/1000000X 선물은 계약 1개가 기초 토큰 1,000/100만 개라 수량은 기초 토큰 단위로 환산합니다.</li>' +
+    '<li><b>원형 유통/미유통 게이지(v4)</b> — 메인 목록(모드 1·2 모두)의 모든 카드에 100px 원형 도넛 게이지를 바로 표시합니다. <b>청록(#22d3ee) = 유통</b>, <b>호박(#f59e0b) = 미유통(락업·미발행)</b>. 원 안에 <b>유통 XX%</b>와 <b>미유통 YY%</b>를 딱 한 번씩만 표시하고(중복 범례 없음), 옆에는 미유통 현재가 환산 금액과 최대발행량(없으면 총발행량) 기준만 둡니다. 숫자는 상세 모달의 유통률·미유통 %와 같은 RC.supplyInfo 값을 쓰며, 정확히 100%/0%면 소수점 없이 표시합니다. 공급량 자료가 없거나 불일치하면 회색 점선 원에 “? 미제공”, 유통률 100%면 청록 원 전체와 “유통 100% / 미유통 0% · ✓ 완전 유통”으로 표시하며 0%·100%를 지어내지 않습니다.</li>' +
+    '<li><b>도넛 탭 → 락업·언락 일정 시트(v5)</b> — 카드의 도넛 게이지(또는 ‘일정 ›’ 칩)를 누르면 상세 모달을 거치지 않고 바로 <b>락업·언락 일정</b> 시트가 열립니다(도넛은 100×100px 터치 영역, 카드의 다른 곳을 누르면 기존 코인 상세 모달). 시트에는 ① 현재가·현재 시총·유통/미유통 비율과 수량·FDV 요약 카드, ② 현재 유통 vs 예정 언락 vs 장기 미유통 스택 바, ③ DefiLlama 공개 emissions 데이터셋의 모든 미래 언락 이벤트를 시간순으로 — <b>KST 날짜·D-day·풀리는 물량·발행량 대비 %·현재 유통 대비 희석 %·현재가 환산 금액·DefiLlama 할당 카테고리(원문 라벨)</b>와 이전 이벤트 물량을 누적한 <b>언락 후 예상 시총(현재가 유지 시) = 현재 시총 + 언락 물량 가치</b>와 <b>누적 유통률 변화</b> — 를 표시합니다. 시트가 열려 있는 동안 30초 가격 틱이 들어오면 모달을 닫지 않고 가격·시총·예상 시총을 다시 계산합니다. DefiLlama에 미래 일정이 없으면 “무료 공개 데이터셋에 확정 언락 일정이 없습니다”와 함께 Tokenomist·CryptoRank·DefiLlama·CoinGecko 해당 코인 링크를 1탭으로 제공합니다.</li>' +
+    '<li><b>30초 자동 갱신 토글(v4·v11)</b> — 상단의 자동 30s 스위치(기본 <b>ON</b> · 선택은 브라우저 localStorage <b>bpr_auto_v1</b>에 저장)로 30초 자동 갱신을 켜고 끌 수 있습니다. 켜져 있으면 화면이 보일 때만 30초마다 바이낸스 선물 24h 티커를 1회 받아 현재가·24h 변동률을 갱신하고, 저장된 유통량으로 <b>시총 = 현재가 × 유통량</b>(1000X/1000000X는 기초 토큰 환산), <b>미유통 금액 = 현재가 × 미유통 수량</b>, <b>FDV = 현재가 × 최대발행량(없으면 총발행량)</b>을 다시 계산해 필터와 순위를 다시 적용합니다(활성 시총 구간 필터도 매번 재적용). 스위치 옆 카운트다운(예: · 29s)이 1초마다 다음 갱신까지 남은 시간을 보여 주고, 끄면 자동 갱신이 멈추며 라벨이 ‘자동 OFF’로 바뀝니다. 다시 켜면 30초 주기로 즉시 재개합니다. CoinGecko·CoinPaprika·DefiLlama·GitHub 같은 무거운 데이터는 10분 주기와 맨 아래 ‘데이터 출처·한계’ 패널 안의 작은 ‘↻ 지금 전체 새로고침’ 버튼으로만 갱신합니다(헤더의 큰 새로고침 버튼은 v6에서 제거). 화면이 꺼지거나 백그라운드로 가면 자동으로 멈춥니다.</li>' +
+    '<li><b>24h · 3일 · 7일 등락률(v6)</b> — 모든 카드(모드 1·2)의 48h 미니 차트 바로 아래에 3칩 스트립으로 표시합니다. <b>24h</b>는 바이낸스 선물 24h 티커의 priceChangePercent, <b>3일</b>은 72시간 전 1시간 캔들 종가 대비 현재가, <b>7일</b>은 168시간 전 1시간 캔들 종가 대비 현재가로 실제 캔들에서 계산합니다(현재가가 30초마다 바뀌면 3일·7일 %도 다시 계산). 상장한 지 72시간/168시간이 되지 않아 기준 종가가 없는 코인은 숫자를 지어내지 않고 회색 ‘—’로 표시합니다. 양수(+)는 초록(#34d399), 음수(−)는 붉은색(#fb7185)입니다.</li>' +
+    '<li><b>거래소 바로가기(v7)</b> — 코인 상세·락업·언락 일정 모달의 탭 바로 아래, 본문 맨 위에 <b>바이낸스 선물</b>(노랑 #f0b90b)과 <b>바이비트 선물</b>(주황 #f7a600 테두리) 2열 버튼을 표시합니다. 버튼을 누르면 각 거래소의 해당 심볼 USDT 무기한 선물 페이지가 새 탭으로 열립니다(예: 바이낸스 https://www.binance.com/en/futures/KATUSDT, 바이비트 https://www.bybit.com/trade/usdt/KATUSDT). 레퍼럴 코드를 넣기 전에는 파라미터가 붙지 않고, <b>radar-core.js 맨 위 REFERRAL_CONFIG</b>의 binance/bybit code만 채우면 모든 버튼에 자동으로 ?ref=… / ?affiliate_id=…가 붙습니다. 바이비트 상장 여부는 부팅 시 바이비트 공개 API(instruments-info, 무료·키 없음) 1회 조회로 확인하며, 조회가 안 되면 “미확인” 표시와 함께 기본 링크만 엽니다. 바이비트에 없는 심볼은 “미상장” 배지와 함께 바이비트 마켓 검색(https://www.bybit.com/en/markets/overview)으로 연결합니다.</li>' +
+    '<li><b>BTCUSDT 실시간(v5)</b> — 1순위로 <b>바이낸스 스팟 공개 WebSocket</b>(wss://stream.binance.com:9443/ws/btcusdt@miniTicker, 무료·키 없음)을 연결해 BTC 가격·24h 변동률을 상단 바에 표시합니다(툴팁: “BTC/USDT · 바이낸스 스팟 실시간”, 스팟과 선물 가격은 거의 동일). 스팟 WS가 6초 안에 첫 프레임을 주지 않거나 끊기면 <b>선물 WS</b>(wss://fstream.binance.com/ws/btcusdt@miniTicker)로 폴백하고, 둘 다 실패하면 30초 REST 티커로 대신 표시하며 옆에 “REST 30초”라고 표시합니다. 초록 점 <b>● 실시간</b>은 첫 메시지가 실제로 들어왔을 때만 표시하고, 가격 변동마다 화살표(▲▼)와 색 플래시를 표시하며, 화면 갱신은 1초에 최대 1번으로 제한합니다. 화면이 숨겨지면 연결을 닫고, 다시 보이면 자동 재연결합니다.</li>' +
+    '<li><b>언락 일정(v2/v5)</b> — 상세 모달과 락업·언락 일정 시트에서 <b>DefiLlama 공개 언락 데이터셋</b>(defillama-datasets.llama.fi/emissions/{slug}, 무료·키 없음·CORS 허용)을 실시간 조회해 다음 언락 날짜·수량·현재가 환산 금액을 표시합니다. 공식 API(api.llama.fi/emissions)는 현재 Pro 전용(HTTP 402, 유료 키)이라 쓰지 않고 같은 데이터의 공개 CDN을 씁니다. DefiLlama에 없는 코인은 “정확한 해제 일정: 공개 무료 API 미제공 (링크에서 확인)”과 함께 Tokenomist·CryptoRank·DefiLlama·CoinGecko 해당 코인 링크를 제공합니다.</li>' +
+    '<li><b>추정 확률</b> — 통계적 수익 보장이 아닙니다. 지표 가중 점수를 로지스틱 함수로 변환한 참고용 수치이며, 이 후보군의 과거 +30% 발생 빈도(24시간 약 1.3%, 3일 약 3%, 7일 약 10%)를 기준선으로 보정했습니다. 투자 조언이 아니며 투자 손실 책임은 본인에게 있습니다.</li>' +
+    '<li><b>시총 구간(v6·v8)</b> — 상단 6칩 <b>100억 미만 · 100~200억(기본값) · 200~300억 · 300~500억 · 500~1,000억 · 500억 미만</b> 중 고른 구간 [하한, 상한) 안의 코인만 순위에 넣습니다. v8 첫 화면은 <b>100~200억</b>이 기본 선택이며, 고른 구간은 새 저장 키(bpr_range_v8)에만 기억하므로 v6/v7에서 쓰던 500억 미만 설정이 v8 기본값을 덮지 않습니다. 500억 미만은 0~500억 원 전체, 개별 구간은 서로 겹치지 않게 나뉩니다. 시총은 유통량 × 바이낸스 선물 현재가(30초 자동 갱신 시 재계산)이고 환율로 원화 환산합니다. 500억 원을 넘는 구간(500~1,000억)을 처음 고르면 그 구간 코인의 캔들·거래량을 그때 추가로 분석합니다.</li>' +
+    '<li><b>상장폐지 위험도 참고 지표(v10)</b> — 모든 카드(모드 1·2)의 펌프 확률 옆과 <b>📊 코인 상세</b> 모달에 <b>상폐 위험 XX%</b>를 표시합니다. 바이낸스 공식 상폐 예고가 아니라, 이미 받아온 공개 실측치만으로 계산한 합성 점수(0~95%)입니다: ① 24h 거래대금(유동성, 가중 30% — $2M 미만 매우 높음 · $5M 미만 높음 · $10M 미만 보통 · $30M 초과 낮음) ② 시총 규모(25% — 80억·120억·200억 원화 기준) ③ 최근 낙폭(20% — 24h·3일·7일 하락 폭과 48h·7일·30일 고점 대비 거리) ④ 미유통(락업) 희석 압력(10% — 미유통 70% 초과면 가중) ⑤ 미결제약정(OI)/시총 비율 저조(8%) ⑥ 개발·커뮤니티 활동 저조(7% — 자료가 있을 때만). 자료가 없는 항목은 0으로 채우지 않고 빼고 남은 항목의 가중치를 다시 1로 맞춥니다. 등급은 25% 미만 <b>낮음</b>(초록 #34d399) · 25~54% <b>주의</b>(호박 #fbbf24) · 55% 이상 <b>높음</b>(장미 #f87171)입니다. 상세 모달의 ‘바이낸스 공식 공지(상폐)’ 링크로 공식 공지 페이지를 새 탭에서 열 수 있습니다.</li>' +
+    '<li><b>바이낸스 공식 공지 확인(v10)</b> — fapi.binance.com/fapi/v1/exchangeInfo에는 상폐 예고·모니터링 태그가 없고 <b>status</b>(TRADING/SETTLING/PENDING_TRADING)만 있어 이를 상폐 예고로 쓰지 않습니다. 대신 바이낸스 공개 공지 API(www.binance.com/bapi/composite/v1/public/cms/article/catalog/list/query?catalogId=161, Delisting · 무료·키 없음·CORS 허용)의 최근 상폐 공지 20건을 6시간 캐시로 읽어, 제목·본문에 심볼이 직접 적힌 종목만 모달에 <b>공식 공지 매칭</b>으로 보여 줍니다. 공지 API가 실패하면 지어내지 않고 ‘불러오지 못함’과 공식 공지 페이지 링크만 남깁니다.</li>' +
+  '</ul>';
+}
+
+/* ───────────────────────── 상세 모달 ───────────────────────── */
+var modalSym = null, modalView = 'detail';
+function findItem(sym) {
+  for (var i = 0; i < S.ranked.length; i++) if (S.ranked[i].rec.sym === sym) return { item: S.ranked[i], idx: i };
+  var r = S.recBySym[sym] || null;
+  if (!r) return null;
+  var s = (S.mode === 1) ? RC.scoreMode1(r) : RC.scoreMode2(r, S.period, S.thr / S.fx);
+  return { item: { rec: r, score: s.score, prob: s.prob, parts: s.parts }, idx: -1 };
+}
+
+function kv(label, val, cls, id) {
+  return '<div class="kv"><div class="k">' + label + '</div><div class="v' + (cls ? ' ' + cls : '') + '"' + (id ? ' id="' + id + '"' : '') + '>' + val + '</div></div>';
+}
+
+/* ── v2: 락업·미유통 상세 + DefiLlama 언락 일정 ─────────────
+   v5: 도넛 탭 → 전용 '락업·언락 일정' 시트(요약 카드·스택 바·미래 이벤트별 누적 유통/예상 시총) ── */
+function kstDateObj(tsSec) { return new Date(tsSec * 1000 + 9 * 3600e3); }
+function pad2(n) { return (n < 10 ? '0' : '') + n; }
+function fmtUnlockDate(ts) {
+  var d = kstDateObj(ts);
+  return d.getUTCFullYear() + '-' + pad2(d.getUTCMonth() + 1) + '-' + pad2(d.getUTCDate()) + ' ' + pad2(d.getUTCHours()) + ':' + pad2(d.getUTCMinutes());
+}
+function fmtKstYmd(ts) {
+  var d = kstDateObj(ts);
+  return d.getUTCFullYear() + '년 ' + pad2(d.getUTCMonth() + 1) + '월 ' + pad2(d.getUTCDate()) + '일 (KST)';
+}
+function ddayText(ts) {
+  var days = Math.ceil((ts * 1000 - Date.now()) / 86400000);
+  if (days <= 0) return 'D-DAY';
+  return 'D-' + days;
+}
+function fmtWon(krw) {
+  if (!(krw > 0)) return '—';
+  if (krw >= 1e12) return (krw / 1e12).toFixed(2) + '조';
+  if (krw >= 1e10) return (krw / 1e8).toFixed(0).replace(/\B(?=(\d{3})+(?!\d))/g, ',') + '억';
+  return (krw / 1e8).toFixed(1).replace(/\.0$/, '') + '억';
+}
+function supMult(r) {
+  var b = String(r.base || r.sym || '');
+  return /^1000000/.test(b) ? 1e6 : (/^1000/.test(b) ? 1e3 : 1);
+}
+function catKo(cat) {
+  var m = { airdrop: '에어드랍', publicSale: '퍼블릭 세일', noncirculating: '비유통(재단·생태계)', ecosystem: '생태계', insiders: '팀·내부자',
+    team: '팀', investors: '투자자', advisor: '자문', marketing: '마케팅', reserve: '리저브', liquidity: '유동성',
+    staking: '스테이킹', mining: '채굴·인센티브', community: '커뮤니티', treasury: '재무', foundation: '재단' };
+  return m[cat] || (cat ? String(cat) : '');
+}
+function unlockEventText(r, ev) {
+  var mult = supMult(r);
+  var upper = (r.supMax > 0) ? r.supMax : (r.supTotal > 0 ? r.supTotal : 0);
+  var parts = [];
+  if (ev.cliff > 0) {
+    var pct = upper > 0 ? (ev.cliff / upper * 100) : null;
+    parts.push(fmtQty(ev.cliff) + ' 개' + (pct != null ? ' (' + (r.supMax > 0 ? '최대' : '총') + '발행량의 ' + pct.toFixed(1) + '%)' : ''));
+  }
+  if (ev.weekly > 0) parts.push('주당 ' + fmtQty(ev.weekly) + ' 개 선형 해제');
+  var krw = 0;
+  if (ev.cliff > 0 && r.price > 0) krw = (ev.cliff / mult) * r.price * S.fx;
+  else if (ev.weekly > 0 && r.price > 0) krw = (ev.weekly / mult) * r.price * S.fx;
+  return parts.join(' + ') + (krw > 0 ? ' · 현재가 약 ' + fmtEok(krw) : '');
+}
+function parseUnlockEvents(d) {
+  var md = d.metadata || {};
+  var evs = md.unlockEvents || [];
+  var out = [];
+  for (var i = 0; i < evs.length; i++) {
+    var ev = evs[i];
+    var ts = +ev.timestamp || 0;
+    if (!ts) continue;
+    var cliff = 0, allocs = [];
+    var ca = ev.cliffAllocations || [];
+    for (var j = 0; j < ca.length; j++) {
+      var amt = +ca[j].amount || 0;
+      cliff += amt;
+      if (amt > 0) allocs.push({ kind: 'cliff', category: ca[j].category || '', recipient: ca[j].recipient || '', amount: amt });
+    }
+    if (!cliff) cliff = +((ev.summary || {}).totalTokensCliff) || 0;
+    var weekly = 0, lin = ev.linearAllocations || [];
+    for (var k = 0; k < lin.length; k++) {
+      var w = +lin[k].newRatePerWeek || 0;
+      if (w > 0) {
+        weekly += w;
+        allocs.push({ kind: 'linear', category: lin[k].category || '', recipient: lin[k].recipient || '', amount: w, endTs: +lin[k].endTimestamp || 0 });
+      }
+    }
+    if (!weekly) {
+      var sr = ev.summary || {};
+      if ((+sr.netChangeInWeeklyRate || 0) > 0) weekly = +sr.netChangeInWeeklyRate;
+    }
+    out.push({ ts: ts, cliff: cliff, weekly: weekly, allocs: allocs });
+  }
+  out.sort(function (a, b) { return a.ts - b.ts; });
+  return out;
+}
+function unlockSnapFor(r) {
+  if (SEED.unlocks && SEED.unlocks[r.sym]) return SEED.unlocks[r.sym];
+  var slug = (r.cgId && SEED.unlockSlugs) ? SEED.unlockSlugs[r.cgId] : null;
+  return slug ? { slug: slug, gecko: r.cgId, events: null, _slugOnly: true } : null;
+}
+function unlockLinks(r) {
+  var snap = unlockSnapFor(r);
+  var slug = snap && snap.slug ? snap.slug : null;
+  var cgId = r.cgId || (S.cg[r.sym] && S.cg[r.sym].id) || null;
+  var symLow = shortSym(r.sym).toLowerCase();
+  var tl = cgId || slug || symLow;   /* Tokenomist 토큰 id는 CoinGecko id와 동일한 경우가 대부분 (예: katana-network-token) */
+  var cr = cgId || slug || symLow;
+  return {
+    tokenomist: 'https://tokenomist.ai/' + encodeURIComponent(tl),
+    cryptorank: 'https://cryptorank.io/price/' + encodeURIComponent(cr) + '/vesting',
+    defillama: slug ? ('https://defillama.com/unlocks/' + encodeURIComponent(slug)) : CFG.UNLOCK_WEB.defillama,
+    coingecko: cgId ? CFG.CG_WEB(cgId) : ('https://www.coingecko.com/en/search?query=' + encodeURIComponent(shortSym(r.sym)))
+  };
+}
+function unlockLinksHtml(r) {
+  var L = unlockLinks(r);
+  return '<div class="linkrow">' +
+    '<a class="alink" target="_blank" rel="noopener" href="' + L.tokenomist + '">🔓 Tokenomist ↗</a>' +
+    '<a class="alink" target="_blank" rel="noopener" href="' + L.cryptorank + '">📅 CryptoRank 언락 ↗</a>' +
+    '<a class="alink" target="_blank" rel="noopener" href="' + L.defillama + '">🦙 DefiLlama 언락 ↗</a>' +
+    '<a class="alink" target="_blank" rel="noopener" href="' + L.coingecko + '">🦎 CoinGecko ↗</a>' +
+  '</div>';
+}
+function unlockEventsFor(r) {
+  var snap = unlockSnapFor(r);
+  if (!snap || !snap.slug) return { snap: null, state: 'nodata', events: null, src: '' };
+  var slug = snap.slug, live = S.unlockLive[slug];
+  var snapTs = SEED.meta.unlockMeasuredAtKst || SEED.meta.measuredAtKst || '';
+  if (live && live.mismatch) return { snap: snap, state: 'mismatch', events: null, src: '' };
+  if (live && live.fail) {
+    if (snap.events) return { snap: snap, state: 'snapshot', events: snap.events, src: 'DefiLlama 스냅샷 (' + snapTs + ')', liveFail: true };
+    return { snap: snap, state: 'fail', events: null, src: '' };
+  }
+  if (live && live.events) return { snap: snap, state: 'live', events: live.events, src: 'DefiLlama 실시간 조회 ' + kst(live.ts), live: live };
+  if (snap.events) return { snap: snap, state: 'snapshot', events: snap.events, src: 'DefiLlama 스냅샷 (' + snapTs + ')' };
+  return { snap: snap, state: 'loading', events: null, src: '' };
+}
+function unlockHtml(r) {
+  var ue = unlockEventsFor(r);
+  var snap = ue.snap;
+  if (!snap) {
+    return '<div>정확한 해제 일정: <b>공개 무료 API 미제공 (링크에서 확인)</b></div>' +
+      '<div style="font-size:12px;color:#8da1c0;margin-top:4px">DefiLlama 공개 언락 데이터셋(무료·키 없음)에 이 코인이 없습니다. 아래 Tokenomist·CryptoRank·CoinGecko에서 확인하세요.</div>';
+  }
+  var events = ue.events;
+  var nowSec = Date.now() / 1000;
+  var h = '';
+  if (events) {
+    var fut = events.filter(function (e) { return e.ts > nowSec && ((e.cliff || 0) + (e.weekly || 0)) > 0; });
+    if (fut.length) {
+      h += '<div><b>다음 언락:</b> ' + fmtUnlockDate(fut[0].ts) + ' KST · ' + esc(unlockEventText(r, fut[0])) + '</div>';
+      if (fut[1]) h += '<div style="margin-top:3px">그다음: ' + fmtUnlockDate(fut[1].ts) + ' · ' + esc(unlockEventText(r, fut[1])) + '</div>';
+    } else {
+      h += '<div>DefiLlama 문서화 일정에 <b>향후 예정된 언락 이벤트가 없습니다</b>.</div>';
+    }
+  } else if (ue.state === 'mismatch') {
+    h += '<div>정확한 해제 일정: <b>공개 무료 API 미제공 (링크에서 확인)</b></div>' +
+      '<div style="font-size:12px;color:#8da1c0;margin-top:4px">DefiLlama 슬러그는 있지만 코인 식별(gecko_id)이 일치하지 않아 표시하지 않습니다.</div>';
+  } else if (ue.state === 'fail') {
+    h += '<div>DefiLlama 실시간 조회 실패 — 잠시 후 상세를 다시 열어 주세요. <span style="color:#8da1c0">(공개 데이터셋 연결 불가)</span></div>';
+  } else {
+    h += '<div>DefiLlama 공개 언락 데이터 조회 중… (' + esc(snap.slug) + ')</div>';
+  }
+  if (snap.locked != null && snap.max) {
+    h += '<div style="margin-top:5px;font-size:12.5px;color:#9fb0cc">DefiLlama 집계 잠금 물량 <b style="color:#dbe7fb">' + esc(fmtQty(snap.locked)) + ' 개</b> (최대발행량의 ' + (snap.locked / snap.max * 100).toFixed(1) + '%)</div>';
+  }
+  h += '<div style="font-size:11.5px;color:#7b8dab;margin-top:5px">' + esc(ue.src) + ' · 문서화된 일정이라 실제와 다를 수 있음 · ' + esc((snap.name || (ue.live && ue.live.name) || r.name || '') + ' · slug: ' + snap.slug) + '</div>';
+  return h;
+}
+async function loadUnlockLive(r) {
+  var snap = unlockSnapFor(r);
+  if (!snap || !snap.slug) return;
+  var slug = snap.slug;
+  var c = S.unlockLive[slug];
+  if (c && (c.fail || c.mismatch) && (Date.now() - c.ts) < 60e3) return;
+  if (c && !c.fail && !c.mismatch && (Date.now() - c.ts) < 6 * 3600e3) { repaintUnlock(r); return; }
+  var res = await fetchJSON(CFG.DEFI_EMISSIONS(slug), 12000);
+  if (res.ok && res.data && typeof res.data === 'object') {
+    var d = res.data;
+    var gid = d.gecko_id || (d.metadata && d.metadata.token ? String(d.metadata.token).replace(/^coingecko:/, '') : null);
+    if (r.cgId && gid && gid !== r.cgId) {
+      S.unlockLive[slug] = { ts: Date.now(), mismatch: true };
+    } else {
+      S.unlockLive[slug] = { ts: Date.now(), gecko: gid, name: d.name || null, slug: slug, events: parseUnlockEvents(d),
+        supplyMetrics: d.supplyMetrics || null, total: (d.metadata && d.metadata.total) || null,
+        locked: null, maxSupply: (d.supplyMetrics && d.supplyMetrics.maxSupply) || null };
+    }
+  } else {
+    S.unlockLive[slug] = { ts: Date.now(), fail: true, status: res.status || res.error || 0 };
+  }
+  repaintUnlock(r);
+}
+
+function allocChipsHtml(ev) {
+  var arr = ev.allocs || [];
+  if (!arr.length) return '';
+  var map = {}, order = [];
+  for (var i = 0; i < arr.length; i++) {
+    var a = arr[i];
+    var cat = catKo(a.category);
+    var rc = a.recipient || '';
+    var kind = a.kind || 'cliff';
+    var key = kind + '|' + cat + '|' + rc;
+    if (!map[key]) { map[key] = { kind: kind, cat: cat, rawCat: a.category || '', recipient: rc, amount: 0 }; order.push(key); }
+    map[key].amount += (+a.amount || 0);
+  }
+  var html = '<div class="uAlloc">';
+  for (var j = 0; j < order.length; j++) {
+    var x = map[order[j]];
+    var nm = x.recipient ? x.recipient : (x.cat || x.rawCat || '할당');
+    var catHtml = x.cat ? '<span class="cat">' + esc(x.cat) + '</span> ' : '';
+    var amtTxt = x.kind === 'linear' ? ('주당 <b>' + esc(fmtQty(x.amount)) + '</b>개') : ('<b>' + esc(fmtQty(x.amount)) + '</b>개');
+    html += '<span class="uAl">' + catHtml + esc(nm) + ' · ' + amtTxt + '</span>';
+  }
+  html += '</div>';
+  return html;
+}
+function computeUnlockRows(r, fut, sup) {
+  var mult = supMult(r) || 1;
+  var price = +r.price || 0;
+  var baseCirc = sup.circ;        /* 기초 토큰 단위 유통량 */
+  var upperBase = sup.upper;      /* 최대발행량(없으면 총발행량), 기초 토큰 단위 */
+  var priceKrwBase = price * S.fx / mult;
+  var curMcapKrw = (r.mcapUsd || 0) * S.fx;
+  var cum = baseCirc, cumVal = 0, rows = [];
+  for (var i = 0; i < fut.length; i++) {
+    var ev = fut[i];
+    var unlock = (+ev.cliff || 0) + (+ev.weekly || 0);
+    var prev = cum;
+    var newCirc = (upperBase > prev) ? Math.min(upperBase, prev + unlock) : prev;
+    var actual = Math.max(0, newCirc - prev);
+    cum = newCirc;
+    var kh = actual * priceKrwBase;
+    cumVal += kh;
+    var postKrw = curMcapKrw + cumVal;
+    rows.push({
+      ev: ev, ts: ev.ts, unlock: unlock, actual: actual,
+      pctUpper: upperBase > 0 ? actual / upperBase : 0,
+      dilNow: baseCirc > 0 ? actual / baseCirc : 0,
+      krw: kh, prev: prev, newCirc: newCirc,
+      prevPct: upperBase > 0 ? prev / upperBase : 0,
+      newPct: upperBase > 0 ? newCirc / upperBase : 0,
+      curMcapKrw: curMcapKrw, postKrw: postKrw,
+      chgPct: curMcapKrw > 0 ? (postKrw / curMcapKrw - 1) : 0,
+      postByFormula: newCirc * price * S.fx / mult
+    });
+  }
+  return rows;
+}
+function unlockEventCardHtml(r, row, sup, i) {
+  var ev = row.ev;
+  var basisTxt = sup ? (sup.basis === 'max' ? '최대발행량' : '총발행량') : '발행량';
+  var amt = row.actual != null ? row.actual : row.unlock;
+  var h = '<div class="uEv' + (i === 0 ? ' next' : '') + '" data-ts="' + row.ts + '">' +
+    '<div class="uEvHead"><span class="uDate">' + fmtKstYmd(row.ts) + '</span><span class="uDday">' + ddayText(row.ts) + '</span>' +
+    (i === 0 ? '<span class="uDday" style="background:#123a2e;border-color:#1e7a52;color:#7df0b5">다음 언락</span>' : '') + '</div>' +
+    '<div class="uQty">' + fmtQty(amt) + ' 개' +
+      (ev.weekly > 0 ? '<small>' + (ev.cliff > 0 ? '+ 주당 ' : '주당 ') + fmtQty(ev.weekly) + ' 개 선형 해제</small>' : '') + '</div>';
+  if (row.actual != null) {
+    var clampNote = (row.unlock > 0 && row.actual < row.unlock - 1)
+      ? '<div class="uSub" style="color:#ffbe85">※ DefiLlama 원문 물량 ' + fmtQty(row.unlock) + ' 개 중 최대발행량 한도(100%)까지 ' + fmtQty(row.actual) + ' 개만 반영했습니다.</div>'
+      : '';
+    h += '<div class="uSub">' + basisTxt + ' 대비 <b>' + (row.pctUpper * 100).toFixed(1) + '%</b> · 현재 유통량 대비 <b>+' + (row.dilNow * 100).toFixed(1) + '%</b> 희석 · 현재가 기준 약 <b>' + fmtEok(row.krw) + ' 원</b></div>' +
+      clampNote +
+      allocChipsHtml(ev) +
+      '<div class="uPost">' +
+        '<div class="h">★ 언락 후 예상 시총 (현재가 유지 시)</div>' +
+        '<div class="row"><span>현재 시총 ' + fmtWon(row.curMcapKrw) + '</span> → <b class="up">예상 시총 ' + fmtWon(row.postKrw) + '</b> <span style="color:#5ff0a8">(+' + (row.chgPct * 100).toFixed(1) + '%)</span></div>' +
+        '<div class="sub">누적 유통률 <b>' + (row.prevPct * 100).toFixed(1) + '%</b> → <b>' + (row.newPct * 100).toFixed(1) + '%</b></div>' +
+      '</div>';
+  } else {
+    h += '<div class="uSub">공급량 데이터가 없어 비율·예상 시총은 계산할 수 없습니다.</div>' + allocChipsHtml(ev);
+  }
+  return h + '</div>';
+}
+function unlockSheetHtml(r) {
+  var nowSec = Date.now() / 1000;
+  var ue = unlockEventsFor(r);
+  var sup = RC.supplyInfo(r, S.fx);
+  var mult = supMult(r) || 1;
+  var price = +r.price || 0;
+  var up = (r.chg24 || 0) >= 0;
+  var h = '';
+
+  /* 1) 현재 vs 예정 요약 카드 */
+  h += '<div class="sec" style="margin-top:4px">';
+  if (sup && !sup.mismatch) {
+    var upperBase = sup.upper;
+    var fdvUsd = r.fdvUsd || (upperBase * price / mult);
+    h += '<div class="uTop">' +
+      '<div class="uStat"><div class="k">현재가</div><div class="v" id="uKvPrice">$' + fmtPrice(price) + '</div><div class="s ' + (up ? 'good' : 'bad') + '">24h ' + pctS(r.chg24) + '</div></div>' +
+      '<div class="uStat"><div class="k">현재 시총</div><div class="v" id="uKvMcap">' + fmtWon((r.mcapUsd || 0) * S.fx) + '</div><div class="s">' + fmtUsd(r.mcapUsd) + '</div></div>' +
+      '<div class="uStat"><div class="k">현재 유통</div><div class="v" id="uKvCirc">' + (sup.circPct * 100).toFixed(1) + '%</div><div class="s">' + fmtQty(sup.circ) + ' 개</div></div>' +
+      '<div class="uStat"><div class="k">미유통 (락업 등)</div><div class="v" id="uKvUnc">' + (sup.nonCircPct * 100).toFixed(1) + '%</div><div class="s">' + fmtQty(sup.nonCirc) + ' 개' + (sup.nonCircKrw > 0 ? ' · 약 ' + fmtEok(sup.nonCircKrw) : '') + '</div></div>' +
+      '<div class="uStat" style="grid-column:1 / -1"><div class="k">FDV (' + (sup.basis === 'max' ? '최대발행량' : '총발행량') + ' 기준)</div><div class="v">' + fmtWon((fdvUsd || 0) * S.fx) + '</div><div class="s">' + (sup.fdvMult != null ? 'FDV ÷ 시총 ×' + sup.fdvMult.toFixed(2) + ' · ' : '') + '발행량 ' + fmtQty(upperBase) + ' 개' + (mult > 1 ? ' · 기초 토큰 환산' : '') + '</div></div>' +
+    '</div>';
+  } else {
+    h += '<div class="uEmpty">' + (sup && sup.mismatch ? '공급량 데이터가 서로 맞지 않아 유통·미유통 비율을 계산할 수 없습니다.' : '공급량 데이터가 없어 유통·미유통 비율을 계산할 수 없습니다.') + '</div>';
+  }
+  h += '</div>';
+
+  /* 2) 다가오는 언락 이벤트 행 계산 (누적 유통 step by step) */
+  var events = ue.events || [];
+  var fut = events.filter(function (e) { return e.ts > nowSec && ((e.cliff || 0) + (e.weekly || 0)) > 0; })
+    .sort(function (a, b) { return a.ts - b.ts; });
+  var supOk = !!(sup && !sup.mismatch);
+  var rows = fut.length ? (supOk ? computeUnlockRows(r, fut, sup) : fut.map(function (ev) {
+    return { ev: ev, ts: ev.ts, unlock: (+ev.cliff || 0) + (+ev.weekly || 0), actual: null };
+  })) : [];
+  var schedOk = rows.length > 0 && supOk;
+
+  /* 3) 스택 바: 현재 유통 vs 예정 언락 vs 장기 미유통 */
+  if (supOk) {
+    var bCirc = Math.max(0, Math.min(sup.upper, sup.circ));
+    var bUp = schedOk ? Math.max(0, rows[rows.length - 1].newCirc - bCirc) : 0;
+    if (bCirc + bUp > sup.upper) bUp = Math.max(0, sup.upper - bCirc);
+    var bLong = Math.max(0, sup.upper - bCirc - bUp);
+    var pCirc = sup.upper > 0 ? bCirc / sup.upper : 0;
+    var pUp = sup.upper > 0 ? bUp / sup.upper : 0;
+    var pLong = sup.upper > 0 ? bLong / sup.upper : 0;
+    h += '<div class="uBarWrap"><div class="uBar">' +
+      '<i class="uSegCirc" style="width:' + (pCirc * 100).toFixed(2) + '%"></i>' +
+      (pUp > 0 ? '<i class="uSegUp" style="width:' + (pUp * 100).toFixed(2) + '%"></i>' : '') +
+      '<i class="uSegLong" style="width:' + (pLong * 100).toFixed(2) + '%"></i>' +
+      '</div><div class="uLegend">' +
+      '<span class="lc"><i></i>현재 유통 ' + (pCirc * 100).toFixed(1) + '%</span>' +
+      (schedOk ? '<span class="lu"><i></i>예정 언락 ' + (pUp * 100).toFixed(1) + '%</span>' : '') +
+      '<span class="ll"><i></i>' + (schedOk ? '장기 미유통 ' : '미유통 ') + (pLong * 100).toFixed(1) + '%</span>' +
+      '</div></div>';
+  }
+
+  /* 4) 이벤트 목록 / 빈 상태 */
+  h += '<div class="sec"><h3>다가오는 언락 일정' + (rows.length ? ' <span style="font-size:12px;font-weight:700;color:#9fb0cc">' + rows.length + '건</span>' : '') + '</h3>';
+  if (ue.state === 'loading') {
+    h += '<div class="uEmpty">DefiLlama 공개 언락 데이터 조회 중…<small>' + esc((ue.snap && ue.snap.slug) || '') + '</small></div>';
+  } else if (ue.state === 'fail') {
+    h += '<div class="uEmpty">DefiLlama 공개 언락 데이터를 불러오지 못했습니다.<small>잠시 후 다시 열어 주세요. 아래 링크에서 직접 확인할 수 있습니다.</small></div>';
+  } else if (!rows.length) {
+    var why = !ue.snap ? 'DefiLlama 공개 언락 데이터셋(무료·키 없음)에 이 코인이 없습니다.'
+      : (ue.state === 'mismatch' ? 'DefiLlama 슬러그는 있지만 코인 식별(gecko_id)이 일치하지 않아 표시하지 않습니다.'
+      : 'DefiLlama 문서화 일정에 향후 예정된 언락 이벤트가 없습니다(이미 모두 해제되었거나 공개 일정이 없음).');
+    h += '<div class="uEmpty">무료 공개 데이터셋에 확정 언락 일정이 없습니다.<small>' + esc(why) + ' 아래 Tokenomist·CryptoRank·DefiLlama·CoinGecko에서 해당 코인을 직접 확인하세요.</small></div>';
+  } else {
+    h += '<div class="uEvList">';
+    for (var i = 0; i < rows.length; i++) h += unlockEventCardHtml(r, rows[i], supOk ? sup : null, i);
+    h += '</div>';
+    if (ue.liveFail) h += '<div class="uNote">DefiLlama 실시간 조회는 실패해 내장 스냅샷 일정을 표시 중입니다.</div>';
+  }
+  h += '</div>';
+
+  /* 5) 외부 링크 (항상 1탭 제공) */
+  h += '<div class="sec"><h3>외부에서 직접 확인</h3>' + unlockLinksHtml(r) + '</div>';
+
+  /* 6) 출처·한계 */
+  var srcTxt = ue.src || (ue.snap ? ('slug: ' + ue.snap.slug) : 'DefiLlama 미등재');
+  h += '<div class="uNote">출처: ' + esc(srcTxt) + ' · DefiLlama 공개 emissions 데이터셋(무료·키 없음)의 문서화 일정 기준으로 실제 언락과 다를 수 있습니다. 예상 시총은 현재가 유지 가정(언락 물량의 가격 충격 미반영), 누적 유통률은 최대발행량(없으면 총발행량) 기준입니다.</div>';
+  return h;
+}
+function renderDetailBody(r) {
+  var found = findItem(r.sym);
+  if (!found) return;
+  var idx = found.idx;
+  var keys = (S.mode === 1) ? RC.PART_KEYS1 : RC.PART_KEYS2;
+  var reasons = RC.reasons(r, S.mode, S.period);
+  var cg = S.cg[r.sym] || {};
+  var cgId = r.cgId || cg.id || null;
+  var cgEx = cgId ? S.cgExtra[cgId] : null;
+  var cgUrl = cgId ? CFG.CG_WEB(cgId) : ('https://www.coingecko.com/en/search?query=' + encodeURIComponent(shortSym(r.sym)));
+
+  var up = (r.chg24 || 0) >= 0;
+  var html = '';
+  html += '<div class="mProbRow"><div class="mProb">' + found.item.prob.toFixed(1) + '%</div>' +
+    '<div class="mProbLbl">' + esc(probLabel()) + '<br>종합 점수 <b>' + found.item.score.toFixed(1) + '</b> / 100</div></div>';
+  html += '<canvas id="mChart" class="mChart"></canvas>';
+  html += '<div class="rcs">' + reasons.map(function (x) { return '<span class="rc hl">' + esc(x) + '</span>'; }).join('') + '</div>';
+
+  html += '<div class="sec"><h3>항목별 점수 분해</h3>' + barsHtml(found.item.parts, S.mode, S.period) + '</div>';
+
+  // ── v10: 상장폐지 위험도 (참고 지표) ──
+  html += '<div class="sec" id="mRiskSec"><h3>⚠️ 상장폐지 위험도 (참고 지표)</h3><div id="mRiskBox">' + riskDetailHtml(r) + '</div></div>';
+
+  // 핵심 지표
+  html += '<div class="sec"><h3>핵심 지표</h3><div class="grid">' +
+    kv('현재가', '$' + fmtPrice(r.price), null, 'mKvPrice') +
+    kv('24h 변동', pctS(r.chg24), up ? 'good' : 'bad', 'mKvChg') +
+    kv('시총', fmtKrw(r.mcapUsd, S.fx) + ' <span style="font-size:11px;color:#7b8dab">' + fmtUsd(r.mcapUsd) + '</span>', null, 'mKvMcap') +
+    kv('시총 순위', r.mcapRank ? '#' + r.mcapRank : '—') +
+    kv('FDV', r.fdvUsd ? fmtKrw(r.fdvUsd, S.fx) + ' <span style="font-size:11px;color:#7b8dab">' + fmtUsd(r.fdvUsd) + '</span>' : '—', null, 'mKvFdv') +
+    kv('거래대금(24h)', fmtUsd(r.qv24), null, 'mKvQv') +
+    kv('거래대금/시총', r.turnover != null ? (r.turnover * 100).toFixed(1) + '%' : '—') +
+    kv('펀딩비(8h)', (r.funding * 100).toFixed(4) + '%', r.funding < 0 ? 'good' : '') +
+    kv('미결제약정 24h', r.oiChg24 != null ? pctS(r.oiChg24, 0) : '—', r.oiChg24 > 0 ? 'good' : (r.oiChg24 < -0.2 ? 'bad' : '')) +
+    kv('거래건수 배수', r.tradesSurge != null ? '×' + r.tradesSurge.toFixed(1) : '—') +
+    kv('볼린저 폭 백분위', r.bbwRank != null ? Math.round(r.bbwRank * 100) + '%' : '—') +
+    kv('RSI (1h / 1d)', (r.rsi1h != null ? r.rsi1h.toFixed(0) : '—') + ' / ' + (r.rsi1d != null ? r.rsi1d.toFixed(0) : '—')) +
+    kv('48h 고점 대비', pctS(r.brk48), r.brk48 > 0 ? 'good' : '') +
+    kv('기간 수익률', perfHtml(r), null, 'mKvPerf') +
+    kv('추세 구조', (r.align ? '이평 정배열' : (r.aboveE25 ? '단기선 위' : '약세')) + (r.gc ? ' · 골든크로스' : '') + (r.dAlign ? ' · 일봉 정배열' : '')) +
+    kv('변동성(ATR%)', r.atr1 != null ? (r.atr1 * 100).toFixed(2) + '%' : '—') +
+    kv('24h 위치', r.pos24 != null ? Math.round(r.pos24 * 100) + '% <span style="font-size:11px;color:#7b8dab">(저가~고가)</span>' : '—') +
+  '</div></div>';
+
+  // ── v2: 락업·미유통 물량 + DefiLlama 언락 일정 ──
+  var sup = RC.supplyInfo(r, S.fx);
+  html += '<div class="sec"><h3>락업·미유통 물량</h3>';
+  if (sup && !sup.mismatch) {
+    html += '<div class="lockbig"><div class="lockbar"><i style="width:' + (sup.circPct * 100).toFixed(1) + '%"></i></div>' +
+      '<div class="locktxt"><span>유통률 <b id="mLkCirc">' + (sup.circPct * 100).toFixed(1) + '%</b> (' + (sup.basis === 'max' ? '최대발행량' : '총발행량') + ' 대비)</span>' +
+      '<span class="amt" id="mLkUnc">미유통 ' + (sup.nonCircPct * 100).toFixed(1) + '%</span></div></div>';
+    html += '<div class="grid" style="margin-top:8px">' +
+      kv('유통량', fmtQty(sup.circ) + ' 개') +
+      kv('총발행량', sup.total > 0 ? fmtQty(sup.total) + ' 개' : '—') +
+      kv('최대발행량', sup.max > 0 ? fmtQty(sup.max) + ' 개' : '없음') +
+      kv('유통률', (sup.circPct * 100).toFixed(1) + '% <span style="font-size:11px;color:#7b8dab">' + (sup.basis === 'max' ? '최대발행량 대비' : '총발행량 대비') + '</span>') +
+      kv('미유통 잔여 수량', fmtQty(sup.nonCirc) + ' 개 <span style="font-size:11px;color:#7b8dab">' + (sup.basis === 'max' ? '최대−유통' : '총발행−유통') + '</span>') +
+      kv('미유통 현재가 환산', sup.nonCirc > 0 ? '약 ' + fmtEok(sup.nonCircKrw) : '0원', sup.nonCirc > 0 ? 'mid' : '', 'mKvUncKrw') +
+      kv('FDV ÷ 시총', sup.fdvMult != null ? sup.fdvMult.toFixed(2) + '배' : '—') +
+      kv('FDV', r.fdvUsd ? fmtKrw(r.fdvUsd, S.fx) : '—') +
+    '</div>';
+    html += '<div class="cgBox" style="margin-top:8px">ℹ️ <b>미유통 = ' + (sup.basis === 'max' ? '최대발행량' : '총발행량') + ' − 유통량</b>. 락업 해제 대기 물량과 장기 미발행·스테이킹 물량이 섞여 있어 <b>전부 곧 풀린다는 뜻은 아닙니다</b>.' +
+      (sup.mult > 1 ? ' ' + (sup.mult === 1e6 ? '100만' : '1,000') + '개 묶음 선물이라 수량은 기초 토큰 단위로 환산했습니다.' : '') +
+      ' 공급량 출처: CoinGecko·CoinPaprika.</div>';
+  } else if (sup && sup.mismatch) {
+    html += '<div class="cgBox">미유통 정보 없음 — 유통량이 최대발행량보다 커서 계산할 수 없습니다(공급량 데이터 불일치).</div>';
+  } else {
+    html += '<div class="cgBox">미유통 정보 없음 — CoinGecko·CoinPaprika에 총발행량/최대발행량 공급 데이터가 없습니다.</div>';
+  }
+  html += '<button class="mBtn" id="btnUnlockSheet">🔓 락업·언락 일정 자세히 보기 (날짜·물량·예상 시총)</button>';
+  html += '<h3 style="margin-top:12px">언락(해제) 일정</h3><div id="mUnlock" class="cgBox">' + unlockHtml(r) + '</div>';
+  html += unlockLinksHtml(r);
+  html += '</div>';
+
+  // 커뮤니티·개발 정보
+  html += '<div class="sec"><h3>커뮤니티·개발자</h3>';
+  var cgTxt = '';
+  if (cgEx) {
+    cgTxt += 'CoinGecko 감정투표 긍정 <b>' + (cgEx.sent != null ? cgEx.sent.toFixed(0) + '%' : '—') + '</b> · 관심목록 <b>' + (cgEx.watch != null ? Number(cgEx.watch).toLocaleString() : '—') + '명</b>';
+  } else {
+    cgTxt += 'CoinGecko 감정투표·관심목록: <span style="color:#8fa3c2">아직 조회 안 함</span>';
+  }
+  var devBits = [];
+  if (r.openSource === true) devBits.push('오픈소스: 예'); else if (r.openSource === false) devBits.push('오픈소스: 아니오');
+  if (r.devStatus) devBits.push('개발 상태: ' + esc(r.devStatus));
+  if (r.ghRepo) {
+    devBits.push('GitHub: ' + esc(r.ghRepo));
+    if (r.ghFetched) {
+      var days = Math.max(0, Math.round((Date.now() - r.ghPushedAt) / 86400000));
+      devBits.push('최근 푸시: ' + days + '일 전 · ★' + (r.ghStars || 0));
+    }
+  }
+  if (r.tags && r.tags.length) devBits.push('태그: ' + esc(r.tags.join(', ')));
+  html += '<div class="cgBox">' + cgTxt + (devBits.length ? '<br>' + devBits.join(' · ') : '<br><span style="color:#8fa3c2">개발자 정보 없음(상위 후보 스캔 시 조회)</span>') + '</div>';
+  if (cgId) {
+    html += '<button class="mBtn" id="btnCg">↻ CoinGecko 상세 불러오기 (감정투표·관심목록)</button>';
+  }
+  html += '</div>';
+
+  // 링크
+  html += '<div class="sec"><h3>바로가기</h3><div class="linkrow">' +
+    '<a class="alink" target="_blank" rel="noopener" href="https://www.binance.com/ko/futures/' + encodeURIComponent(r.sym) + '">🟡 바이낸스 선물 ↗</a>' +
+    '<a class="alink" target="_blank" rel="noopener" href="' + cgUrl + '">🦎 CoinGecko ↗</a>' +
+    (r.cpId ? '<a class="alink" target="_blank" rel="noopener" href="https://coinpaprika.com/coin/' + encodeURIComponent(r.cpId) + '/">🪙 CoinPaprika ↗</a>' : '') +
+  '</div></div>';
+
+  html += '<div class="prov">시총·거래대금 변화: CoinPaprika ' + (S.snapshotMode ? '스냅샷' : (S.cpLive ? '실시간' : '저장값')) +
+    ' · FDV·유통량: CoinGecko ' + cgLineText() + ' · 캔들·펀딩·미결제약정: Binance ' + (S.snapshotMode ? '스냅샷' : '실시간') +
+    ' · 환율 ' + Math.round(S.fx).toLocaleString() + '원/$' + (S.fxSrc === 'live' ? '(실시간)' : '(기본)') + '</div>';
+
+  $('mBody').innerHTML = html;
+  var mc = $('mChart');
+  if (mc) drawChart(mc, sparkData(r.sym, 72));
+  var btn = $('btnCg');
+  if (btn) btn.addEventListener('click', function () { fetchCgDetail(cgId, btn); });
+  var bu = $('btnUnlockSheet');
+  if (bu) bu.addEventListener('click', function () { setModalView('unlock'); });
+}
+/* ───────────────────────── v7: 거래소 바로가기 ─────────────────────────
+   모달 헤더·탭 바로 아래 2열 버튼(바이낸스 선물 · 바이비트 선물).
+   거래 URL의 레퍼럴 코드/파라미터는 radar-core.js 맨 위 REFERRAL_CONFIG 한 곳에서 바꾸면 된다. */
+function tradeBarHtml(r) {
+  if (!r) return '';
+  var sym = String(r.sym || '');
+  var bnUrl = RC.tradeUrl('binance', sym);
+  var byState = 'unknown'; // 'listed' | 'unlisted' | 'unknown'
+  if (BYBIT.loaded && BYBIT.symbols) byState = BYBIT.symbols[sym] ? 'listed' : 'unlisted';
+  var bbUrl = (byState === 'unlisted') ? CFG.BYBIT_MARKETS : RC.tradeUrl('bybit', sym);
+  var bbName = (byState === 'unlisted') ? '바이비트 검색' : '바이비트 선물';
+  var bbSub = (byState === 'unlisted') ? (sym + ' · 선물 미상장') : (sym + ' · USDT 무기한');
+  var bbBadge = '';
+  var bbCls = 'tradeBtn bb';
+  var bbTitle = '';
+  var bbAria = '바이비트 선물 ' + sym + ' 거래 (새 탭)';
+  if (byState === 'unlisted') {
+    bbCls += ' off';
+    bbBadge = '<span class="tbBadge">미상장</span>';
+    bbTitle = '바이비트 USDT 무기한 선물에 상장되지 않은 심볼입니다 — 마켓에서 검색';
+    bbAria = '바이비트 마켓에서 ' + sym + ' 검색 (새 탭)';
+  } else if (byState === 'unknown' && BYBIT.tried && !BYBIT.loading) {
+    bbBadge = '<span class="tbBadge">미확인</span>';
+    bbTitle = '바이비트 상장 목록을 확인하지 못해 기본 거래 링크로 연결합니다';
+    bbAria = '바이비트 선물 ' + sym + ' 거래 (새 탭, 상장 확인 안 됨)';
+  }
+  return '<div class="tradeGrid">' +
+    '<a class="tradeBtn bn" target="_blank" rel="noopener noreferrer" href="' + esc(bnUrl) + '" aria-label="' + esc('바이낸스 선물 ' + sym + ' 거래 (새 탭)') + '">' +
+      '<span class="tbTop"><span class="tbName">바이낸스 선물</span><span class="tbArrow" aria-hidden="true">›</span></span>' +
+      '<span class="tbSub">' + esc(sym) + ' · USDT 무기한</span>' +
+    '</a>' +
+    '<a class="' + bbCls + '" target="_blank" rel="noopener noreferrer" href="' + esc(bbUrl) + '" aria-label="' + esc(bbAria) + '"' + (bbTitle ? ' title="' + esc(bbTitle) + '"' : '') + '>' +
+      '<span class="tbTop"><span class="tbName">' + bbName + '</span>' + bbBadge + '<span class="tbArrow" aria-hidden="true">›</span></span>' +
+      '<span class="tbSub">' + esc(bbSub) + '</span>' +
+    '</a>' +
+  '</div>';
+}
+function renderTradeBar(r) {
+  var el = $('mTradeBar');
+  if (el) el.innerHTML = tradeBarHtml(r);
+}
+function repaintTradeBar() {
+  if (!modalSym) return;
+  var r = S.recBySym[modalSym];
+  if (r) renderTradeBar(r);
+}
+/* v7: 바이비트 공개 API로 USDT 무기한 상장 목록을 부팅 시 1회만 가볍게 확인.
+   CORS·지역 차단·오프라인으로 실패해도 조용히 넘어가고, 그때는 상장 여부 배지 없이(미확인) 기본 링크만 둔다. */
+async function loadBybitSymbols() {
+  if (BYBIT.tried) return;
+  BYBIT.tried = true; BYBIT.loading = true;
+  try {
+    var res = await fetchJSON(CFG.BYBIT_INFO, 8000);
+    if (res && res.ok && res.data && res.data.retCode === 0 && res.data.result && Array.isArray(res.data.result.list)) {
+      var list = res.data.result.list, map = {}, n = 0;
+      for (var i = 0; i < list.length; i++) {
+        var it = list[i];
+        if (!it || !it.symbol) continue;
+        if (it.quoteCoin === 'USDT' && it.status === 'Trading' && (it.contractType === 'LinearPerpetual' || !it.contractType)) {
+          if (!map[it.symbol]) { map[it.symbol] = 1; n++; }
+        }
+      }
+      if (n > 0) { BYBIT.symbols = map; BYBIT.count = n; BYBIT.loaded = true; BYBIT.ts = Date.now(); BYBIT.err = ''; }
+      else { BYBIT.err = 'empty'; }
+    } else {
+      BYBIT.err = res ? String(res.status || res.error || 'fail') : 'fail';
+    }
+  } catch (e) {
+    BYBIT.err = String((e && e.message) || e);
+  }
+  BYBIT.loading = false;
+  repaintTradeBar();
+}
+
+function applyModalView(r, fresh) {
+  var tabs = document.querySelectorAll('#mTabs .mtab');
+  for (var i = 0; i < tabs.length; i++) {
+    var on = (tabs[i].getAttribute('data-mview') === modalView);
+    tabs[i].classList.toggle('active', on);
+    tabs[i].setAttribute('aria-selected', on ? 'true' : 'false');
+  }
+  var sheet = document.querySelector('#modal .sheet');
+  if (modalView === 'unlock') {
+    var ub = $('uBody');
+    if (ub) { ub.innerHTML = unlockSheetHtml(r); ub.hidden = false; }
+    $('mBody').hidden = true;
+    if (sheet) sheet.setAttribute('aria-label', shortSym(r.sym) + ' 락업·언락 일정');
+  } else {
+    renderDetailBody(r);
+    $('mBody').hidden = false;
+    $('uBody').hidden = true;
+    if (sheet) sheet.setAttribute('aria-label', shortSym(r.sym) + ' 코인 상세');
+  }
+  if (fresh && sheet) sheet.scrollTop = 0;
+}
+function setModalView(view) {
+  if (!modalSym) return;
+  var r = S.recBySym[modalSym];
+  if (!r) return;
+  var nv = (view === 'unlock') ? 'unlock' : 'detail';
+  if (nv === modalView) return;
+  modalView = nv;
+  applyModalView(r, true);
+}
+function repaintUnlock(r) {
+  if (!r || modalSym !== r.sym) return;
+  var el = $('mUnlock');
+  if (el) el.innerHTML = unlockHtml(r);
+  if (modalView === 'unlock') {
+    var sheet = document.querySelector('#modal .sheet');
+    var st = sheet ? sheet.scrollTop : 0;
+    var ub = $('uBody');
+    if (ub) ub.innerHTML = unlockSheetHtml(r);
+    if (sheet) sheet.scrollTop = st;
+  }
+}
+function openModal(sym, view) {
+  var found = findItem(sym);
+  if (!found) return;
+  var r = found.item.rec, idx = found.idx;
+  modalSym = sym;
+  /* v8: 카드 본문 탭(openModal(sym,'detail'))은 언제나 '📊 코인 상세'로 시작한다.
+     '🔓 락업·언락 일정'은 도넛/'일정 ›' 탭(openModal(sym,'unlock'))에서만 첫 화면으로 열린다.
+     이전 모달에서 보던 탭은 closeModal이 'detail'로 되돌리므로 다음 카드에는 남지 않는다. */
+  modalView = (view === 'unlock') ? 'unlock' : 'detail';
+  $('mRank').className = 'rank ' + (idx >= 0 && idx < 3 ? 'r' + (idx + 1) : '');
+  $('mRank').textContent = idx >= 0 ? (idx + 1) : '·';
+  $('mSym').textContent = shortSym(r.sym) + ' · ' + (r.name || '');
+  $('mName').textContent = '바이낸스 선물 ' + r.sym + (r.onboard ? ' · 상장 D+' + Math.max(0, Math.round((Date.now() - r.onboard) / 86400000)) : '');
+  renderTradeBar(r);
+  $('modal').hidden = false;
+  document.body.style.overflow = 'hidden';
+  applyModalView(r, true);
+  loadUnlockLive(r);
+}
+
+async function fetchCgDetail(cgId, btn) {
+  if (!cgId) return;
+  btn.textContent = 'CoinGecko 상세 불러오는 중…';
+  btn.disabled = true;
+  var r = await fetchJSON(CFG.CG_COIN(cgId), 9000);
+  if (r.ok && r.data) {
+    S.cgExtra[cgId] = { sent: r.data.sentiment_votes_up_percentage, watch: r.data.watchlist_portfolio_users,
+      site: ((r.data.links || {}).homepage || [])[0] || null, tw: (r.data.links || {}).twitter_screen_name || null, ts: Date.now() };
+    lsSet(LS.cgextra, S.cgExtra);
+    if (modalSym && modalView === 'detail') {
+      var rr = S.recBySym[modalSym];
+      if (rr) {
+        var sh = document.querySelector('#modal .sheet'); var st = sh ? sh.scrollTop : 0;
+        renderDetailBody(rr);
+        if (sh) sh.scrollTop = st;
+      }
+    }
+  } else {
+    btn.textContent = (r.status === 429 ? 'CoinGecko 무료 한도 초과(분당 2회) — 잠시 후 다시 시도' : 'CoinGecko 상세 조회 실패 (' + (r.status || r.error || '?') + ') — 다시 시도');
+    btn.disabled = false;
+  }
+}
+function closeModal() {
+  $('modal').hidden = true;
+  document.body.style.overflow = '';
+  modalSym = null;
+  modalView = 'detail';
+}
+
+/* ───────────────────────── v4: 30초 자동 갱신 ─────────────────────────
+   화면이 보일 때만 30초마다 바이낸스 선물 24h 티커 1회를 받아
+   저장된 유통량으로 시총·미유통 금액·FDV를 다시 계산하고 필터·순위를 다시 적용한다.
+   무거운 메타데이터(CoinGecko·CoinPaprika·DefiLlama·GitHub)는 10분 주기와 '데이터 출처' 패널 안의 전체 새로고침 버튼에만. */
+function hms(ms) {
+  if (!ms) return '—';
+  var d = new Date(ms), p = function (n) { return (n < 10 ? '0' : '') + n; };
+  return p(d.getHours()) + ':' + p(d.getMinutes()) + ':' + p(d.getSeconds());
+}
+function baseMultOf(r) {
+  var base = String(r.base || r.sym || '');
+  return /^1000000/.test(base) ? 1e6 : (/^1000/.test(base) ? 1e3 : 1);
+}
+function applyLiveTickers(bySym) {
+  if (!bySym) return 0;
+  var n = 0, now = Date.now();
+  function upd(r) {
+    var t = bySym[r.sym];
+    if (!t) return false;
+    var np = parseFloat(t.lastPrice) || 0;
+    if (!(np > 0)) return false;
+    var op = r.price, mult = baseMultOf(r);
+    r.price = np;
+    var pc = parseFloat(t.priceChangePercent);
+    if (isFinite(pc)) r.chg24 = pc / 100;
+    /* v6: 3일·7일 등락률도 새 현재가로 다시 계산: (newPrice - 기준 종가) / 기준 종가
+       필터·과열 배지·근거 칩이 쓰는 r3d/r7d 도 같은 기준 종가로 맞춰 카드 스트립과 항상 같은 숫자를 보여준다. */
+    if (r.ref3d > 0) { r.chg3d = np / r.ref3d - 1; r.r3d = r.chg3d; }
+    if (r.ref7d > 0) { r.chg7d = np / r.ref7d - 1; r.r7d = r.chg7d; }
+    var qv = parseFloat(t.quoteVolume); if (qv > 0) r.qv24 = qv;
+    var hi = parseFloat(t.highPrice); if (hi > 0) r.high24 = hi;
+    var lo = parseFloat(t.lowPrice); if (lo > 0) r.low24 = lo;
+    /* 시총 = 새 현재가 × 저장된 유통량 (1000X/1000000X는 기초 토큰 환산) */
+    if (r.supCirc > 0) r.mcapUsd = np * r.supCirc / mult;
+    else if (r.mcapUsd > 0 && op > 0) r.mcapUsd = r.mcapUsd * np / op;
+    /* FDV = 새 현재가 × 최대발행량(없으면 총발행량) */
+    var upper = (r.supMax > 0) ? r.supMax : (r.supTotal > 0 ? r.supTotal : 0);
+    if (upper > 0) r.fdvUsd = np * upper / mult;
+    if (r.mcapUsd > 0) r.turnover = r.qv24 / r.mcapUsd;
+    r._liveTick = now;
+    return true;
+  }
+  var i;
+  for (i = 0; i < S.records.length; i++) if (upd(S.records[i])) n++;
+  if (S.base && S.base.recs && S.base.recs !== S.records) {
+    for (i = 0; i < S.base.recs.length; i++) {
+      var b = S.base.recs[i];
+      if (b._liveTick === now) continue;
+      if (upd(b)) n++;
+    }
+  }
+  return n;
+}
+async function refreshLiveTicker() {
+  if (S.tickerBusy || S.scanning) return false;
+  S.tickerBusy = true;
+  try {
+    var arr = await bnGet('/fapi/v1/ticker/24hr', 8000);
+    if (!Array.isArray(arr)) throw new Error('ticker 형식 오류');
+    var bySym = {};
+    for (var i = 0; i < arr.length; i++) if (arr[i] && arr[i].symbol) bySym[arr[i].symbol] = arr[i];
+    var n = applyLiveTickers(bySym);
+    if (bySym.BTCUSDT) btcFromTicker(bySym.BTCUSDT);
+    S.liveTickTs = Date.now(); S.liveTickN = n;
+    AUTO.failNote = '';
+    /* 목록만 다시 그린다 — 스크롤 유지, 열린 상세 모달은 닫지 않고 숫자만 갱신 */
+    renderStatus();
+    renderList();
+    updateModalLive();
+    updateAutoUI();
+    return true;
+  } catch (e) {
+    AUTO.failNote = '실패';
+    updateAutoUI();
+    return false;
+  } finally {
+    S.tickerBusy = false;
+  }
+}
+function updateModalLive() {
+  if (!modalSym) return;
+  var r = S.recBySym[modalSym];
+  if (!r) return;
+  /* v5: 락업·언락 일정 시트가 열려 있으면 닫지 않고 가격·시총·예상 시총만 다시 그린다(스크롤 유지) */
+  if (modalView === 'unlock') {
+    var sheet = document.querySelector('#modal .sheet');
+    var st = sheet ? sheet.scrollTop : 0;
+    var ub = $('uBody');
+    if (ub) ub.innerHTML = unlockSheetHtml(r);
+    var elU = $('mUnlock'); if (elU) elU.innerHTML = unlockHtml(r);
+    if (sheet) sheet.scrollTop = st;
+    return;
+  }
+  var pe = $('mKvPrice'); if (pe) pe.textContent = '$' + fmtPrice(r.price);
+  var ce = $('mKvChg'); if (ce) { ce.textContent = pctS(r.chg24); ce.className = 'v ' + ((r.chg24 || 0) >= 0 ? 'good' : 'bad'); }
+  var pf = $('mKvPerf'); if (pf) pf.innerHTML = perfHtml(r);
+  var me = $('mKvMcap'); if (me) me.innerHTML = fmtKrw(r.mcapUsd, S.fx) + ' <span style="font-size:11px;color:#7b8dab">' + fmtUsd(r.mcapUsd) + '</span>';
+  var fe = $('mKvFdv'); if (fe) fe.innerHTML = r.fdvUsd ? fmtKrw(r.fdvUsd, S.fx) + ' <span style="font-size:11px;color:#7b8dab">' + fmtUsd(r.fdvUsd) + '</span>' : '—';
+  var qe = $('mKvQv'); if (qe) qe.textContent = fmtUsd(r.qv24);
+  var sup = RC.supplyInfo(r, S.fx);
+  if (sup && !sup.mismatch) {
+    var lc = $('mLkCirc'); if (lc) lc.textContent = (sup.circPct * 100).toFixed(1) + '%';
+    var lu = $('mLkUnc'); if (lu) lu.textContent = '미유통 ' + (sup.nonCircPct * 100).toFixed(1) + '%';
+    var uk = $('mKvUncKrw'); if (uk) uk.textContent = sup.nonCirc > 0 ? '약 ' + fmtEok(sup.nonCircKrw) : '0원';
+  }
+  var elU2 = $('mUnlock'); if (elU2) elU2.innerHTML = unlockHtml(r);
+  /* v10: 30초 가격 틱으로 거래대금·시총·낙폭이 바뀌면 상장폐지 위험도도 다시 계산 */
+  var rbox = $('mRiskBox'); if (rbox) rbox.innerHTML = riskDetailHtml(r);
+}
+function updateAutoUI() {
+  var btn = $('autoBtn'); if (!btn) return;
+  btn.classList.toggle('on', !!AUTO.on);
+  btn.setAttribute('aria-checked', AUTO.on ? 'true' : 'false');
+  var lbl = $('autoLbl'); if (lbl) lbl.textContent = AUTO.on ? '자동 30s' : '자동 OFF';
+  var wrap = $('autoCdWrap');
+  if (wrap) {
+    if (AUTO.on) {
+      wrap.hidden = false;
+      var cd = $('autoCd');
+      if (cd) {
+        var rem = Math.max(0, Math.ceil((AUTO.nextAt - Date.now()) / 1000));
+        cd.textContent = (document.hidden ? '일시정지' : (rem + 's'));
+      }
+    } else {
+      wrap.hidden = true;
+    }
+  }
+  var last = $('autoLast');
+  if (last) last.textContent = (AUTO.failNote ? '가격 갱신 실패 · ' : '가격 갱신 ') + hms(S.liveTickTs);
+}
+function autoTick() {
+  var now = Date.now();
+  AUTO.lastTry = now;
+  AUTO.nextAt = now + AUTO.periodMs;
+  if (now - AUTO.lastMetaTs >= AUTO.metaEveryMs) {
+    AUTO.lastMetaTs = now;
+    runScan({ force: false });   // 10분마다 무거운 메타데이터 갱신 (캔들 캐시는 재사용)
+  } else {
+    refreshLiveTicker();         // 30초마다 가벼운 선물 24h 티커 1회
+  }
+  updateAutoUI();
+}
+function startAutoLoop() {
+  if (AUTO.timer) clearInterval(AUTO.timer);
+  AUTO.timer = setInterval(function () {
+    if (document.hidden) return;            // 화면이 꺼지거나 백그라운드면 일시정지
+    if (AUTO.on && !S.scanning && Date.now() >= AUTO.nextAt) autoTick();
+    btcWatchdog();
+    updateAutoUI();
+  }, 500);
+}
+function onVisChange() {
+  if (document.hidden) {
+    btcWsClose();
+    BTC.mode = 'paused';
+    btcDot('off');
+    btcSetTitle('paused');
+    var s0 = $('btcSrc'); if (s0) s0.textContent = '일시정지';
+    updateAutoUI();
+    return;
+  }
+  var now = Date.now();
+  if (AUTO.on && !S.scanning) {
+    if (!AUTO.lastTry || (now - AUTO.lastTry) >= AUTO.periodMs) AUTO.nextAt = now;
+    else AUTO.nextAt = AUTO.lastTry + AUTO.periodMs;
+  }
+  BTC.failures = 0; BTC.retry = 0; BTC.epIdx = 0;
+  if (BTC.retryTimer) { clearTimeout(BTC.retryTimer); BTC.retryTimer = null; }
+  btcWsOpen();
+  updateAutoUI();
+}
+
+/* ───────────────────────── v4/v5: BTCUSDT 실시간 (WebSocket) ─────────────────────────
+   v5: 1순위 바이낸스 스팟 공개 WS(stream.binance.com:9443/ws/btcusdt@miniTicker)
+       → 실패 시 선물 WS(fstream.binance.com) 폴백 → 둘 다 실패하면 30초 REST 폴백.
+   무료·키 없음 · DOM 갱신은 1초에 최대 1회(스로틀) · visibilitychange로 닫기/재연결. */
+function fmtBtcPrice(p) {
+  if (!(p > 0)) return '$—';
+  return '$' + p.toLocaleString('en-US', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+}
+function btcDot(cls) { var d = $('btcDot'); if (d) d.className = 'btcdot ' + cls; }
+function btcSetTitle(kind) {
+  var bar = $('btcBar'), src = $('btcSrc'), t = '';
+  if (kind === 'spot') t = 'BTC/USDT · 바이낸스 스팟 실시간 (현물, 선물 가격과 거의 동일)';
+  else if (kind === 'futures') t = 'BTC/USDT · 바이낸스 선물 실시간 (스팟 WS 폴백)';
+  else if (kind === 'rest') t = 'BTC/USDT · REST 30초 폴백 (WebSocket 연결 불가)';
+  else if (kind === 'paused') t = 'BTC/USDT · 화면 숨김으로 일시정지';
+  else t = 'BTC/USDT · 연결 중';
+  if (bar) bar.title = t;
+  if (src) src.title = t;
+}
+function btcPaint(force) {
+  var now = Date.now();
+  if (!force && (now - BTC.lastPaint) < 1000) {
+    if (!BTC.paintTimer) {
+      BTC.paintTimer = setTimeout(function () { BTC.paintTimer = null; btcPaint(true); }, 1000 - (now - BTC.lastPaint) + 5);
+    }
+    return;
+  }
+  BTC.lastPaint = now;
+  var px = $('btcPx'), chg = $('btcChg'), arr = $('btcArr');
+  if (!px) return;
+  px.textContent = fmtBtcPrice(BTC.price);
+  if (BTC.tickDir && BTC.price !== BTC.lastFlashPx) {
+    BTC.lastFlashPx = BTC.price;
+    px.classList.remove('flashUp', 'flashDown');
+    void px.offsetWidth;
+    px.classList.add(BTC.tickDir > 0 ? 'flashUp' : 'flashDown');
+  }
+  var pct = (BTC.chg || 0) * 100, up = pct >= 0;
+  if (chg) { chg.textContent = (up ? '+' : '') + pct.toFixed(2) + '%'; chg.className = 'btcChg ' + (up ? 'up' : 'down'); }
+  if (arr) {
+    arr.textContent = BTC.tickDir > 0 ? '▲' : (BTC.tickDir < 0 ? '▼' : '');
+    arr.className = 'btcArr ' + (BTC.tickDir > 0 ? 'up' : (BTC.tickDir < 0 ? 'down' : ''));
+  }
+}
+function btcApply(c, chgPct) {
+  if (!(c > 0)) return;
+  BTC.lastMsg = Date.now();
+  if (BTC.price > 0 && c !== BTC.price) { BTC.prev = BTC.price; BTC.tickDir = c > BTC.price ? 1 : -1; }
+  BTC.price = c;
+  if (chgPct != null && isFinite(chgPct)) BTC.chg = chgPct / 100;
+  btcPaint();
+}
+function btcFromTicker(t) {
+  if (!t) return;
+  /* WS가 실제 메시지를 받고 있으면 WS 값을 우선하고, 아니면(연결 중·폴백) REST 값을 표시 */
+  if (BTC.mode === 'ws' && BTC.lastMsg && (Date.now() - BTC.lastMsg) < 15000) return;
+  var c = parseFloat(t.lastPrice != null ? t.lastPrice : t.c) || 0;
+  var pc = parseFloat(t.priceChangePercent != null ? t.priceChangePercent : t.p);
+  if (!(c > 0)) return;
+  btcApply(c, isFinite(pc) ? pc : null);
+  if (BTC.mode === 'rest') {
+    btcDot('warn');
+    btcSetTitle('rest');
+    var s = $('btcSrc'); if (s) s.textContent = 'REST 30초';
+  }
+}
+/* 첫 화면용 BTC 현재가 1건 (WS·스캔 티커가 아직 값이 없을 때만) */
+async function btcFetchOnce() {
+  if (BTC.price > 0 || document.hidden) return;
+  try {
+    var t = await bnGet('/fapi/v1/ticker/24hr?symbol=BTCUSDT', 7000);
+    if (t && !Array.isArray(t)) btcFromTicker(t);
+  } catch (e) {}
+}
+function btcWatchdog() {
+  if (document.hidden) return;
+  /* 실시간 연결이 살아 있었는데 20초 넘게 메시지가 없다면 끊긴 것으로 보고 재연결 */
+  if (BTC.mode === 'ws' && BTC.lastMsg && (Date.now() - BTC.lastMsg) > 20000) {
+    BTC.lastMsg = 0; BTC.failures = 0; BTC.retry = 0; BTC.epIdx = 0;
+    btcWsClose();
+    BTC.mode = 'reconnecting'; btcDot('off');
+    var e = $('btcSrc'); if (e) e.textContent = '재연결…';
+    btcRetryLater();
+  }
+}
+function btcWsClose() {
+  if (BTC.retryTimer) { clearTimeout(BTC.retryTimer); BTC.retryTimer = null; }
+  if (BTC.silentTimer) { clearTimeout(BTC.silentTimer); BTC.silentTimer = null; }
+  if (BTC.ws) {
+    var w = BTC.ws; BTC.ws = null;
+    w.onopen = null; w.onmessage = null; w.onerror = null; w.onclose = null;
+    try { w.close(); } catch (e) {}
+  }
+}
+function btcRetryLater() {
+  BTC.retry = Math.min(15, BTC.retry ? BTC.retry * 2 : 1);
+  if (BTC.retryTimer) clearTimeout(BTC.retryTimer);
+  BTC.retryTimer = setTimeout(function () {
+    BTC.retryTimer = null;
+    if (!document.hidden) btcWsOpen();
+  }, BTC.retry * 1000);
+}
+function btcUseRest(note) {
+  BTC.mode = 'rest';
+  btcDot('warn');
+  btcSetTitle('rest');
+  var s = $('btcSrc'); if (s) s.textContent = note || 'REST 30초';
+  if (BTC.retryTimer) clearTimeout(BTC.retryTimer);
+  BTC.retryTimer = setTimeout(function () {
+    BTC.retryTimer = null;
+    if (document.hidden) return;
+    BTC.failures = 0; BTC.retry = 0; BTC.epIdx = 0;
+    btcWsOpen();
+  }, 60000);
+}
+/* 한 엔드포인트 실패: 다음 엔드포인트(스팟→선물)로 넘기고, 둘 다 두 바퀴 실패하면 REST 폴백 */
+function btcEndpointFail(ws) {
+  if (ws && BTC.ws !== ws) return;
+  btcWsClose();
+  if (document.hidden) { BTC.mode = 'paused'; btcDot('off'); btcSetTitle('paused'); var e0 = $('btcSrc'); if (e0) e0.textContent = '일시정지'; return; }
+  BTC.failures++;
+  BTC.epIdx = (BTC.epIdx + 1) % CFG.BTC_WS.length;
+  if (BTC.failures >= CFG.BTC_WS.length * 2) { btcUseRest('REST 30초'); return; }
+  BTC.mode = 'reconnecting'; btcDot('off');
+  var e = $('btcSrc'); if (e) e.textContent = '재연결…';
+  var wait = BTC.failures <= 2 ? 400 : Math.min(8000, 1000 * Math.pow(2, BTC.failures - 3));
+  if (BTC.retryTimer) clearTimeout(BTC.retryTimer);
+  BTC.retryTimer = setTimeout(function () { BTC.retryTimer = null; if (!document.hidden) btcWsOpen(); }, wait);
+}
+function btcWsOpen() {
+  if (document.hidden) return;
+  if (BTC.ws && (BTC.ws.readyState === 0 || BTC.ws.readyState === 1)) return;
+  if (typeof WebSocket === 'undefined') { btcUseRest('REST 30초'); return; }
+  btcWsClose();
+  var epIdx = BTC.epIdx % CFG.BTC_WS.length;
+  var ep = CFG.BTC_WS[epIdx];
+  BTC.epIdx = epIdx; BTC.ep = ep.name;
+  var ws;
+  try { ws = new WebSocket(ep.url); }
+  catch (e) { btcEndpointFail(null); return; }
+  BTC.ws = ws;
+  BTC.mode = 'connecting';
+  BTC.openedAt = 0;
+  btcDot('off');
+  btcSetTitle(ep.name);
+  var s = $('btcSrc'); if (s) s.textContent = (BTC.failures > 0 ? '재연결…' : '연결 중…');
+  /* 연결이 열리기만 하고 첫 메시지가 6초 안에 오지 않으면 실패(조용한 연결)로 간주 */
+  if (BTC.silentTimer) clearTimeout(BTC.silentTimer);
+  BTC.silentTimer = setTimeout(function () {
+    BTC.silentTimer = null;
+    if (BTC.ws !== ws) return;
+    btcEndpointFail(ws);
+  }, 6000);
+  ws.onopen = function () {
+    if (BTC.ws !== ws) return;
+    BTC.openedAt = Date.now(); BTC.retry = 0;
+    /* '실시간' 표시는 첫 메시지가 실제로 들어왔을 때만 바꾼다 */
+  };
+  ws.onmessage = function (ev) {
+    if (BTC.ws !== ws) return;
+    var d = null;
+    try { d = JSON.parse(ev.data); } catch (e) { return; }
+    if (d && d.data && !d.e) d = d.data;
+    if (!d) return;
+    var sym = d.s || d.symbol;
+    if (sym && sym !== 'BTCUSDT') return;
+    var c = parseFloat(d.c != null ? d.c : d.lastPrice) || 0;
+    var o = parseFloat(d.o != null ? d.o : d.openPrice) || 0;
+    if (!(c > 0)) return;
+    if (BTC.silentTimer) { clearTimeout(BTC.silentTimer); BTC.silentTimer = null; }
+    BTC.msgN++;
+    if (BTC.mode !== 'ws') {
+      BTC.mode = 'ws'; BTC.failures = 0; BTC.retry = 0;
+      btcDot('live');
+      btcSetTitle(BTC.ep);
+      var e = $('btcSrc'); if (e) e.textContent = '실시간';
+    }
+    btcApply(c, o > 0 ? (c / o - 1) * 100 : null);
+  };
+  ws.onerror = function () { /* 오류는 onclose/무음 워치독에서 조용히 처리 (콘솔 스팸 없음) */ };
+  ws.onclose = function () {
+    if (BTC.ws !== ws) return;
+    if (BTC.mode === 'ws') {
+      /* 정상 수신 중 끊김 → 같은 엔드포인트로 조용히 재연결 */
+      BTC.lastMsg = 0; BTC.retry = 0;
+      btcWsClose();
+      if (document.hidden) { BTC.mode = 'paused'; btcDot('off'); btcSetTitle('paused'); var e0 = $('btcSrc'); if (e0) e0.textContent = '일시정지'; return; }
+      BTC.mode = 'reconnecting'; btcDot('off');
+      var e1 = $('btcSrc'); if (e1) e1.textContent = '재연결…';
+      btcRetryLater();
+      return;
+    }
+    btcEndpointFail(ws);
+  };
+}
+
+/* ───────────────────────── 초기화 ───────────────────────── */
+function initCgFromCache() {
+  var c = lsGet(LS.cg, null);
+  if (c && c.rows && c.rows.length) {
+    var idToSym = {};
+    for (var sym in S.cg) { if (S.cg[sym] && S.cg[sym].id) idToSym[S.cg[sym].id] = sym; }
+    c.rows.forEach(function (x) {
+      var s = idToSym[x[1]] || (String(x[0]).toUpperCase() + 'USDT');
+      if (!S.cg[s]) return;
+      if (+x[2] > 0) S.cg[s] = Object.assign({}, S.cg[s], { mcap: x[3], rank: x[4], fdv: x[5], circ: x[6], total: x[7], max: x[8], chg24: x[9], chg7d: x[10] });
+    });
+    S.cgTs = c.ts || S.cgTs; S.cgLive = true;
+  }
+  var fx = lsGet(LS.fx, null);
+  if (fx && fx.rate > 500) { S.fx = fx.rate; S.fxSrc = fx.src || 'cache'; S.fxTs = fx.ts; }
+}
+
+function tryLoadCachedScan() {
+  var c = lsGet(LS.scan, null);
+  if (!c || !c.records || !c.records.length || !c.ts) return false;
+  if ((Date.now() - c.ts) > 3 * 3600e3) return false; // 오래된 캐시는 스냅샷 사용
+  S.records = c.records;
+  S.scanTs = c.ts;
+  if (c.fx > 500) { S.fx = c.fx; S.fxSrc = c.fxSrc; S.fxTs = c.fxTs; }
+  if (c.cgTs) { S.cgTs = c.cgTs; }
+  S.cgLive = !!c.cgLive;
+  S.cpLive = !!c.cpLive; S.cpTs = c.cpTs || 0;
+  /* v8: 옛 캐시(bpr_scan_v6)의 range('lt500' 등)는 쓰지 않는다 — 구간은 bpr_range_v8 또는 기본값 100~200억에서만 온다. */
+  for (var i = 0; i < S.records.length; i++) {
+    var r = S.records[i];
+    var e = S.extras[r.sym]; if (e) mergeExtra(r, e);
+  }
+  rebuildIndex();
+  S.snapshotMode = false;
+  return true;
+}
+
+function bindUI() {
+  $('btnRefresh').addEventListener('click', function () { runScan({ force: true }); });
+  $('modeTabs').addEventListener('click', function (ev) {
+    var b = ev.target.closest('.tab'); if (!b) return;
+    S.mode = Number(b.dataset.mode); renderAll();
+  });
+  $('periodTabs').addEventListener('click', function (ev) {
+    var b = ev.target.closest('.tab'); if (!b) return;
+    S.period = b.dataset.h; renderAll();
+  });
+  $('thrChips').addEventListener('click', function (ev) {
+    var b = ev.target.closest('.tchip'); if (!b) return;
+    var k = b.dataset.range;
+    if (k === S.range) return;
+    onRangeChange(k);
+  });
+  $('filtChips').addEventListener('click', function (ev) {
+    var b = ev.target.closest('.fchip'); if (!b) return;
+    if (b.dataset.filt === S.filter) return;
+    S.filter = b.dataset.filt;
+    renderAll();
+  });
+  $('list').addEventListener('click', function (ev) {
+    /* v5: 도넛 게이지(또는 '일정 ›' 칩)는 락업·언락 일정 시트로 직행 — 카드 클릭(상세 모달)과 분리 */
+    var ub = ev.target.closest('.donutBtn, .unlockCue');
+    if (ub) {
+      ev.stopPropagation();
+      var us = ub.getAttribute('data-unlock-sym');
+      if (us) openModal(us, 'unlock');
+      return;
+    }
+    var card = ev.target.closest('.card'); if (!card) return;
+    openModal(card.getAttribute('data-sym'), 'detail');
+  });
+  $('mClose').addEventListener('click', closeModal);
+  $('modal').addEventListener('click', function (ev) {
+    if (ev.target === $('modal')) { closeModal(); return; }
+    var tb = ev.target.closest('#mTabs .mtab');
+    if (tb) { setModalView(tb.getAttribute('data-mview')); return; }
+  });
+  document.addEventListener('keydown', function (ev) { if (ev.key === 'Escape' && !$('modal').hidden) closeModal(); });
+  window.addEventListener('resize', function () { if (S.ranked.length) drawAllSparks(); });
+  $('autoBtn').addEventListener('click', function () {
+    AUTO.on = !AUTO.on;
+    try { localStorage.setItem('bpr_auto_v1', AUTO.on ? '1' : '0'); } catch (e) {}
+    if (AUTO.on) { AUTO.lastTry = Date.now(); AUTO.nextAt = Date.now() + AUTO.periodMs; }
+    updateAutoUI();
+  });
+  document.addEventListener('visibilitychange', onVisChange);
+}
+
+function boot() {
+  initFromSeed();
+  initCgFromCache();
+  var hadCache = tryLoadCachedScan();
+  restoreDelistCache();
+  var savedRg = savedRangeKey();
+  if (savedRg) S.range = savedRg;                 // v8: 사용자가 고른 적이 있을 때만 그 구간, 없으면 기본 100~200억
+  S.range = rangeByKey(S.range).key;
+  S.thr = curRange().hi;
+  updateThrUI();
+  renderAll();
+  if (hadCache) {
+    var age = Date.now() - S.scanTs;
+    $('scanCard').classList.add('done');
+    step('저장된 스캔 결과 표시 중 (' + kst(S.scanTs) + ')', 100, age < TTL.scan ? '최신 상태 — 30초 자동 갱신 중' : '10분 이상 지남 — 자동 라이브 갱신 시작');
+    /* v8: 옛 캐시가 기본 구간(100~200억)을 덮지 못하면(예: lt100 캐시) 나이와 관계없이 라이브 스캔 시작 */
+    if (age > TTL.scan || bucketCount(S.records) === 0) runScan({ force: false });
+  } else {
+    step('내장 스냅샷(' + (SEED.meta.measuredAtKst || '') + ') 표시 중 — 라이브 스캔 시작…', 1);
+    runScan({ force: false });
+  }
+  /* v4·v11: 30초 자동 갱신(기본 ON · bpr_auto_v1 토글) · BTC 실시간 시작 */
+  AUTO.nextAt = Date.now() + AUTO.periodMs;
+  AUTO.lastTry = 0; AUTO.lastMetaTs = hadCache ? S.scanTs : 0;
+  updateAutoUI();
+  startAutoLoop();
+  /* v7: 바이비트 상장 목록 1회 확인(비차단 — 실패해도 앱에는 영향 없음) */
+  loadBybitSymbols();
+  /* v10: 바이낸스 공식 상폐 공지 목록 1회 확인(비차단 · 6시간 캐시 · 실패 시 확인 불가로 남김) */
+  loadDelistNotices(false);
+  if (!document.hidden) { btcWsOpen(); btcFetchOnce(); }
+  // 서비스워커 등록
+  if ('serviceWorker' in navigator) {
+    window.addEventListener('load', function () {
+      navigator.serviceWorker.register('./sw.js').catch(function () {});
+    });
+  }
+}
+
+/* 내보내기(테스트용) */
+window.__BPR = { S: S, AUTO: AUTO, BTC: BTC, runScan: runScan, renderAll: renderAll, renderList: renderList, RC: RC, openModal: openModal, closeModal: closeModal,
+  refreshLiveTicker: refreshLiveTicker, applyLiveTickers: applyLiveTickers, autoTick: autoTick, updateModalLive: updateModalLive,
+  MCAP_RANGES: MCAP_RANGES, curRange: curRange, inRange: inRange, onRangeChange: onRangeChange, chgVal: chgVal, chgTxt: chgTxt, perfHtml: perfHtml, bucketCount: bucketCount,
+  updateAutoUI: updateAutoUI, startAutoLoop: startAutoLoop, onVisChange: onVisChange, btcApply: btcApply, btcWsOpen: btcWsOpen, btcWsClose: btcWsClose, btcFetchOnce: btcFetchOnce,
+  BYBIT: BYBIT, tradeBarHtml: tradeBarHtml, renderTradeBar: renderTradeBar, repaintTradeBar: repaintTradeBar, loadBybitSymbols: loadBybitSymbols,
+  DELIST: DELIST, riskFor: riskFor, riskPillHtml: riskPillHtml, riskDetailHtml: riskDetailHtml, delistMatches: delistMatches,
+  loadDelistNotices: loadDelistNotices, restoreDelistCache: restoreDelistCache, delistTokensFromTitle: delistTokensFromTitle, delistTokensFromBody: delistTokensFromBody,
+  setModalView: setModalView, unlockSheetHtml: unlockSheetHtml, unlockLinks: unlockLinks, unlockEventsFor: unlockEventsFor, computeUnlockRows: computeUnlockRows,
+  unlockRowsFor: function (sym) {
+    var r = S.recBySym[sym] || (SEED.coins || []).filter(function (c) { return c.sym === sym; })[0];
+    if (!r) return null;
+    var sup = RC.supplyInfo(r, S.fx);
+    if (!sup || sup.mismatch) return { error: 'no supply' };
+    var ue = unlockEventsFor(r), nowSec = Date.now() / 1000;
+    var fut = (ue.events || []).filter(function (e) { return e.ts > nowSec && ((e.cliff || 0) + (e.weekly || 0)) > 0; }).sort(function (a, b) { return a.ts - b.ts; });
+    var rows = computeUnlockRows(r, fut, sup);
+    return { state: ue.state, slug: ue.snap && ue.snap.slug, futN: fut.length, rows: rows.map(function (x) {
+      return { ts: x.ts, unlock: x.unlock, actual: x.actual, pctUpper: x.pctUpper, dilNow: x.dilNow, krw: x.krw, prevPct: x.prevPct, newPct: x.newPct,
+        curMcapKrw: x.curMcapKrw, postKrw: x.postKrw, chgPct: x.chgPct, postByFormula: x.postByFormula };
+    }), supCirc: sup.circ, supUpper: sup.upper, mult: sup.mult, price: r.price, mcapUsd: r.mcapUsd, fx: S.fx };
+  }
+};
+
+if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', function () { bindUI(); boot(); });
+else { bindUI(); boot(); }
+})();
+</script>
+</body>
+</html>
